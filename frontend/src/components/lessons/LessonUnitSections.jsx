@@ -1,226 +1,320 @@
-import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, CheckCircle2, ChevronDown, FileText, HardDrive, Youtube } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { BookCopy, BookOpen, CheckCircle2, ChevronDown, CirclePlay, FileText, Paperclip, Pencil, Trash2 } from 'lucide-react'
+import clsx from 'clsx'
+import Button from '../common/Button'
+import EmptyState from '../common/EmptyState'
 import SearchBar from '../common/SearchBar'
-import { CURRICULUM_TRACKS, filterCurriculumUnits, groupLessonsIntoUnits } from '../../utils/lessonCurriculum'
+import Select from '../common/Select'
+import LessonRowMenu from './LessonRowMenu'
+import {
+  CURRICULUM_TRACKS, filterCurriculumUnits, groupLessonsIntoUnits, hasTcoCurriculum,
+} from '../../utils/lessonCurriculum'
 
-const CONTENT_ICONS = {
-  text: FileText,
-  file: HardDrive,
-  video: Youtube,
-  youtube: Youtube,
-  drive: HardDrive,
+const VIDEO = { icon: CirclePlay, label: 'Video' }
+const FILE = { icon: Paperclip, label: 'Tài liệu' }
+const TEXT = { icon: FileText, label: 'Bài đọc' }
+const CONTENT_TYPES = { text: TEXT, video: VIDEO, youtube: VIDEO, file: FILE, drive: FILE }
+
+const STATUS_OPTIONS = [
+  { value: 'published', label: 'Đã xuất bản' },
+  { value: 'draft', label: 'Nháp' },
+]
+
+const lessonClassName = (lesson) => lesson.class?.name || lesson.class_name || ''
+const lessonClassId = (lesson) => lesson.class_id || lesson.class?.id || ''
+
+/** Bài ngoài giáo trình: nhiều lớp thì gom theo lớp, một lớp thì gom chung. */
+function buildUnits(lessons, byClass) {
+  return groupLessonsIntoUnits(lessons).flatMap((unit) => {
+    if (unit.key !== 'other') return [unit]
+    if (!byClass) return [{ ...unit, topic: 'Bài học khác' }]
+    const groups = new Map()
+    unit.items.forEach((item) => {
+      const id = lessonClassId(item.lesson)
+      if (!groups.has(id)) groups.set(id, [])
+      groups.get(id).push(item)
+    })
+    return [...groups].map(([id, items]) => {
+      const name = lessonClassName(items[0].lesson) || 'Chưa gắn lớp'
+      return { ...unit, key: `class-${id}`, title: name, topic: name, items }
+    })
+  })
 }
 
-const KIND_STYLES = {
-  'Bài 1': 'bg-amber-100 text-amber-800',
-  'Bài 2': 'bg-amber-100 text-amber-800',
-  'Bài 3': 'bg-amber-50 text-amber-700',
-  'Mở rộng': 'bg-sky-100 text-sky-800',
-  'Mini Test': 'bg-violet-100 text-violet-800',
-  'Từ vựng': 'bg-emerald-100 text-emerald-800',
-  'Luyện tập': 'bg-orange-100 text-orange-800',
-  'Bài học': 'bg-gray-100 text-gray-600',
-}
-
-const SKILL_STYLES = {
-  Nghe: 'bg-sky-50 text-sky-700 border-sky-200',
-  Đọc: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'Ôn tập': 'bg-amber-50 text-amber-800 border-amber-200',
-  '4 kỹ năng': 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  'Tổng quan': 'bg-slate-50 text-slate-700 border-slate-200',
-  Khác: 'bg-gray-50 text-gray-600 border-gray-200',
-}
-
-function kindClass(kind) {
-  if (KIND_STYLES[kind]) return KIND_STYLES[kind]
-  if (String(kind).startsWith('Bài')) return 'bg-amber-100 text-amber-800'
-  return 'bg-gray-100 text-gray-600'
-}
-
+/**
+ * Danh sách bài học gom theo unit.
+ * Truyền `onEdit` thì hiện phần quản lý: lọc trạng thái, nhãn, nút Sửa.
+ * `onDelete` và `onToggleTemplate` chỉ truyền khi người dùng có quyền.
+ */
 export default function LessonUnitSections({
   lessons = [],
   onItemClick,
-  renderActions,
+  onEdit,
+  onDelete,
+  onToggleTemplate,
+  busy = false,
   renderExtra,
   showClassName = false,
   progressMap = {},
-  searchable = true,
-  searchPlaceholder = 'Tìm bài học, unit, kỹ năng...',
+  searchPlaceholder = 'Tìm bài học, unit, kỹ năng',
   emptyMessage = 'Chưa có bài học nào',
+  emptyAction,
 }) {
-  const [search, setSearch] = useState('')
-  const [track, setTrack] = useState('all')
-  const [openKeys, setOpenKeys] = useState({})
+  const [filters, setFilters] = useState({ search: '', track: 'all', classId: '', status: '' })
+  const [toggled, setToggled] = useState({}) // nhóm người dùng đã tự đóng/mở
 
-  const allUnits = useMemo(() => groupLessonsIntoUnits(lessons), [lessons])
+  const { search, track, classId, status } = filters
+  const isFiltering = Boolean(search.trim() || classId || status) || track !== 'all'
+  const canManage = Boolean(onEdit)
+  const hasCurriculum = useMemo(() => hasTcoCurriculum(lessons), [lessons])
 
-  useEffect(() => {
-    setOpenKeys((prev) => {
-      if (Object.keys(prev).length > 0 || !allUnits[0]) return prev
-      return { [allUnits[0].key]: true }
-    })
-  }, [allUnits])
-  const units = useMemo(
-    () => filterCurriculumUnits(allUnits, { search, track }),
-    [allUnits, search, track]
-  )
+  const classOptions = useMemo(() => {
+    const names = new Map(lessons.map((lesson) => [lessonClassId(lesson), lessonClassName(lesson)]))
+    return [...names]
+      .filter(([id, name]) => id && name)
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'vi'))
+  }, [lessons])
 
-  const isFiltering = Boolean(search.trim()) || track !== 'all'
-  const allOpen = units.length > 0 && units.every((unit) => isFiltering || openKeys[unit.key])
+  const units = useMemo(() => {
+    const matching = lessons.filter(
+      (lesson) =>
+        (!classId || lessonClassId(lesson) === classId) &&
+        (!status || Boolean(lesson.is_published) === (status === 'published'))
+    )
+    return filterCurriculumUnits(buildUnits(matching, showClassName), { search, track })
+  }, [lessons, showClassName, search, track, classId, status])
 
-  const toggleUnit = (key) => {
-    setOpenKeys((prev) => ({ ...prev, [key]: !prev[key] }))
-  }
+  const isOpen = (unit, index) => toggled[unit.key] ?? (isFiltering || index === 0)
+  const allOpen = units.length > 0 && units.every(isOpen)
 
-  const toggleAll = () => {
-    if (allOpen) {
-      setOpenKeys({})
-      return
-    }
-    const next = {}
-    units.forEach((unit) => { next[unit.key] = true })
-    setOpenKeys(next)
+  const setFilter = (name, value) => {
+    setFilters((prev) => ({ ...prev, [name]: value }))
+    setToggled({}) // lọc mới thì mở sẵn mọi nhóm có kết quả
   }
 
   if (lessons.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-        <BookOpen className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-        <p className="text-gray-500 font-medium">{emptyMessage}</p>
+      <div className="app-card">
+        <EmptyState icon={BookOpen} message={emptyMessage} action={emptyAction} />
       </div>
     )
   }
 
+  const menuItems = (lesson) =>
+    [
+      onToggleTemplate && {
+        label: lesson.is_template ? 'Bỏ đánh dấu mẫu' : 'Đánh dấu làm mẫu',
+        icon: BookCopy,
+        disabled: busy,
+        onClick: () => onToggleTemplate(lesson),
+      },
+      onDelete && { label: 'Xóa bài học', icon: Trash2, danger: true, onClick: () => onDelete(lesson) },
+    ].filter(Boolean)
+
   return (
     <div className="space-y-4">
-      {(searchable || allUnits.length > 1) && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {searchable ? (
-            <SearchBar value={search} onChange={setSearch} placeholder={searchPlaceholder} />
-          ) : (
-            <div />
+      <div className="app-card space-y-3 p-3">
+        <div className="flex flex-col gap-3 md:flex-row">
+          <div className="flex-1 [&>div]:max-w-none [&_svg]:z-10 [&_input]:min-h-11 [&_input]:rounded-xl">
+            <SearchBar value={search} onChange={(value) => setFilter('search', value)} placeholder={searchPlaceholder} />
+          </div>
+          {(canManage || showClassName) && (
+            <div className="flex gap-3">
+              {showClassName && classOptions.length > 1 && (
+                <div className="min-w-0 flex-1 md:w-52 md:flex-none">
+                  <Select
+                    aria-label="Lọc theo lớp"
+                    placeholder="Tất cả lớp"
+                    options={classOptions}
+                    value={classId}
+                    onChange={(e) => setFilter('classId', e.target.value)}
+                    className="min-h-11 truncate rounded-xl"
+                  />
+                </div>
+              )}
+              {canManage && (
+                <div className="min-w-0 flex-1 md:w-48 md:flex-none">
+                  <Select
+                    aria-label="Lọc theo trạng thái"
+                    placeholder="Tất cả trạng thái"
+                    options={STATUS_OPTIONS}
+                    value={status}
+                    onChange={(e) => setFilter('status', e.target.value)}
+                    className="min-h-11 truncate rounded-xl"
+                  />
+                </div>
+              )}
+            </div>
           )}
+        </div>
+        {(hasCurriculum || units.length > 1) && (
           <div className="flex flex-wrap items-center gap-2">
-            {CURRICULUM_TRACKS.map((item) => (
+            {hasCurriculum && CURRICULUM_TRACKS.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setTrack(item.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                aria-pressed={track === item.id}
+                onClick={() => setFilter('track', item.id)}
+                className={clsx(
+                  'min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
                   track === item.id
-                    ? 'bg-amber-500 text-white border-amber-500'
-                    : 'bg-white text-gray-600 border-gray-200 hover:border-amber-300'
-                }`}
+                    ? 'border-primary-600 bg-primary-600 text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-primary-300'
+                )}
               >
                 {item.label}
               </button>
             ))}
             <button
               type="button"
-              onClick={toggleAll}
-              className="px-3 py-1.5 rounded-full text-xs font-semibold border border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+              onClick={() => setToggled(Object.fromEntries(units.map((unit) => [unit.key, !allOpen])))}
+              className="ml-auto min-h-11 rounded-xl px-3 text-sm font-semibold text-primary-700 hover:bg-primary-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
-              {allOpen ? 'Thu gọn' : 'Mở tất cả'}
+              {allOpen ? 'Thu gọn tất cả' : 'Mở tất cả'}
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {units.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-10 text-center text-sm text-gray-500">
-          Không có bài học khớp bộ lọc
+        <div className="app-card">
+          <EmptyState
+            message="Không có bài học khớp bộ lọc."
+            action={
+              <Button
+                variant="outline"
+                className="min-h-11"
+                onClick={() => {
+                  setFilters({ search: '', track: 'all', classId: '', status: '' })
+                  setToggled({})
+                }}
+              >
+                Bỏ bộ lọc
+              </Button>
+            }
+          />
         </div>
       ) : (
-        <div className="space-y-3">
-          {units.map((unit) => {
-            const open = isFiltering || Boolean(openKeys[unit.key])
-            return (
-              <section key={unit.key} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        units.map((unit, index) => {
+          const open = isOpen(unit, index)
+          return (
+            // z-10 khi menu mở: thẻ có backdrop-filter nên thẻ sau sẽ đè lên menu
+            <section key={unit.key} className="app-card relative has-[[role=menu]]:z-10">
+              <h2>
                 <button
                   type="button"
-                  onClick={() => toggleUnit(unit.key)}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-gray-50 transition-colors"
+                  aria-expanded={open}
+                  onClick={() => setToggled((prev) => ({ ...prev, [unit.key]: !open }))}
+                  className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left hover:bg-primary-50/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-5"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-800 flex flex-col items-center justify-center flex-shrink-0">
-                    <span className="text-[10px] font-semibold uppercase leading-none">Unit</span>
-                    <span className="text-sm font-bold leading-tight">
-                      {unit.unit != null ? String(unit.unit).padStart(2, '0') : '—'}
+                  <ChevronDown
+                    className={clsx(
+                      'h-5 w-5 shrink-0 text-primary-600 transition-transform motion-reduce:transition-none',
+                      !open && '-rotate-90'
+                    )}
+                  />
+                  <span className="min-w-0 break-words text-lg font-semibold">
+                    {unit.unit != null && `${unit.title} – `}
+                    {unit.topic}
+                  </span>
+                  <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 font-sans text-sm font-medium tracking-normal text-slate-600">
+                    {unit.items.length} bài
+                  </span>
+                  {unit.unit != null && (
+                    <span className="ml-auto hidden shrink-0 font-sans text-sm font-medium tracking-normal text-slate-600 sm:inline">
+                      {unit.skill}
                     </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold text-gray-900">{unit.topic}</h3>
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${SKILL_STYLES[unit.skill] || SKILL_STYLES.Khác}`}>
-                        {unit.skill}
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {unit.title} · {unit.items.length} bài
-                    </p>
-                  </div>
-                  <ChevronDown className={`h-5 w-5 text-gray-400 flex-shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+                  )}
                 </button>
+              </h2>
 
-                {open && (
-                  <div className="border-t border-gray-100 divide-y divide-gray-100">
-                    {unit.items.map((item, idx) => {
-                      const Icon = CONTENT_ICONS[item.lesson.content_type] || FileText
-                      const className = item.lesson.class?.name || item.lesson.class_name
-                      return (
-                        <div
-                          key={item.lesson.id}
-                          className="flex items-start gap-3 px-4 py-3 hover:bg-amber-50/40 transition-colors"
+              {open && (
+                <ul className="divide-y divide-slate-100 px-4 pb-2 sm:px-5">
+                  {unit.items.map((item, idx) => {
+                    const { lesson } = item
+                    const menu = menuItems(lesson)
+                    return (
+                      <li key={lesson.id} className="flex flex-wrap items-center gap-x-3 py-3">
+                        <button
+                          type="button"
+                          onClick={() => onItemClick?.(lesson)}
+                          className="group flex min-h-11 min-w-0 flex-1 basis-60 items-center gap-3 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                         >
-                          <button
-                            type="button"
-                            onClick={() => onItemClick?.(item.lesson)}
-                            className="flex items-start gap-3 min-w-0 flex-1 text-left"
-                          >
-                            <span className="w-7 h-7 rounded-lg bg-gray-100 text-gray-600 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
-                              {item.lesson.order_index ?? idx + 1}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className={`inline-flex px-1.5 py-0.5 rounded text-[11px] font-semibold ${kindClass(item.kind)}`}>
-                                  {item.kind}
-                                </span>
-                                <span className="text-sm font-medium text-gray-800 group-hover:text-amber-800">
-                                  {item.shortTitle}
-                                </span>
-                                {progressMap[item.lesson.id]?.status === 'completed' && (
-                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                                    <CheckCircle2 className="h-3.5 w-3.5" /> Xong
-                                  </span>
-                                )}
-                                {progressMap[item.lesson.id]?.status === 'in_progress' && (
-                                  <span className="text-[11px] font-semibold text-amber-700">Đang học</span>
-                                )}
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-gray-400">
-                                <span className="inline-flex items-center gap-1">
-                                  <Icon className="h-3 w-3" />
-                                  {item.lesson.content_type || 'text'}
-                                </span>
-                                {showClassName && className && <span>{className}</span>}
-                              </div>
-                              {renderExtra?.(item.lesson)}
-                            </div>
-                          </button>
-                          {renderActions && (
-                            <div className="flex items-center gap-2 flex-shrink-0 pt-0.5">
-                              {renderActions(item.lesson)}
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </section>
-            )
-          })}
-        </div>
+                          <LessonSummary
+                            item={item}
+                            number={lesson.order_index ?? idx + 1}
+                            className={showClassName ? lessonClassName(lesson) : ''}
+                            progress={progressMap[lesson.id]?.status}
+                            extra={renderExtra?.(lesson)}
+                          />
+                        </button>
+                        {canManage && (
+                          <div className="ml-auto flex items-center gap-2">
+                            {lesson.is_template && <Pill>Mẫu</Pill>}
+                            <Pill active={lesson.is_published}>{lesson.is_published ? 'Đã xuất bản' : 'Nháp'}</Pill>
+                            <Button
+                              variant="secondary"
+                              icon={Pencil}
+                              className="min-h-11"
+                              aria-label={`Sửa ${lesson.title}`}
+                              onClick={() => onEdit(lesson)}
+                            >
+                              Sửa
+                            </Button>
+                            {menu.length > 0 && <LessonRowMenu label={`Việc khác với ${lesson.title}`} items={menu} />}
+                          </div>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+          )
+        })
       )}
     </div>
+  )
+}
+
+function LessonSummary({ item, number, className, progress, extra }) {
+  const { icon: Icon, label } = CONTENT_TYPES[item.lesson.content_type] || TEXT
+  const details = [item.unit != null && item.kind, className, label].filter(Boolean).join(' · ')
+  return (
+    <>
+      <span className="w-6 shrink-0 text-center text-sm font-semibold tabular-nums text-slate-600">{number}</span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block break-words font-semibold text-slate-900 group-hover:text-primary-700">
+          {item.shortTitle}
+        </span>
+        <span className="flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
+          {details}
+          {progress === 'completed' && (
+            <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+              <CheckCircle2 className="h-3.5 w-3.5" /> Xong
+            </span>
+          )}
+          {progress === 'in_progress' && <span className="font-semibold text-primary-700">Đang học</span>}
+        </span>
+        {extra}
+      </span>
+    </>
+  )
+}
+
+function Pill({ active = false, children }) {
+  return (
+    <span
+      className={clsx(
+        'whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold',
+        active ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-700'
+      )}
+    >
+      {children}
+    </span>
   )
 }
