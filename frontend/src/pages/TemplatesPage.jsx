@@ -4,6 +4,7 @@ import {
   Shield, Users, UserPlus, X, ChevronDown
 } from 'lucide-react'
 import Button from '../components/common/Button'
+import EmptyState from '../components/common/EmptyState'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 import Modal from '../components/common/Modal'
 import Select from '../components/common/Select'
@@ -107,19 +108,19 @@ export default function TemplatesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Mẫu bài giảng</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="app-page-title">Mẫu bài giảng</h1>
+          <p className="app-page-subtitle">
             {isAdmin ? 'Quản lý mẫu và cấp quyền cho giáo viên' : 'Chọn mẫu để áp dụng vào lớp bạn dạy'}
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
           {selectedIds.length > 0 && (
             <>
-              <Button icon={Copy} onClick={() => setShowApply(true)}>
+              <Button icon={Copy} className="min-h-11" onClick={() => setShowApply(true)}>
                 Áp dụng {selectedIds.length} mẫu
               </Button>
               {isAdmin && (
-                <Button variant="outline" icon={Users} onClick={handleBulkGrantAll}>
+                <Button variant="outline" icon={Users} className="min-h-11" onClick={handleBulkGrantAll}>
                   Cho phép tất cả GV
                 </Button>
               )}
@@ -129,34 +130,35 @@ export default function TemplatesPage() {
       </div>
 
       {/* Tabs + Search */}
-      <div className="flex items-center gap-4 mb-4">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex gap-1 p-1 bg-gray-100 rounded-lg">
           <button
             onClick={() => { setTab('lessons'); setSelectedIds([]) }}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium transition-all ${
-              tab === 'lessons' ? 'bg-white text-amber-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+            className={`flex items-center gap-1.5 min-h-11 flex-1 justify-center whitespace-nowrap px-4 py-2 rounded-md text-sm font-medium transition-all ${
+              tab === 'lessons' ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
             <BookOpen className="h-4 w-4" /> Bài học ({lessons.length})
           </button>
           <button
             onClick={() => { setTab('assignments'); setSelectedIds([]) }}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium transition-all ${
-              tab === 'assignments' ? 'bg-white text-purple-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+            className={`flex items-center gap-1.5 min-h-11 flex-1 justify-center whitespace-nowrap px-4 py-2 rounded-md text-sm font-medium transition-all ${
+              tab === 'assignments' ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
             <FileText className="h-4 w-4" /> Bài tập ({assignments.length})
           </button>
         </div>
 
-        <div className="flex-1 relative max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <div className="relative flex-1 sm:max-w-xs">
+          <Search className="absolute left-3 top-1/2 z-10 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm mẫu..."
-            className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+            aria-label="Tìm mẫu"
+            className="w-full min-h-11 pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
       </div>
@@ -164,7 +166,7 @@ export default function TemplatesPage() {
       {/* Select all */}
       {items.length > 0 && (
         <div className="flex items-center gap-3 mb-3">
-          <button onClick={selectAll} className="text-xs text-amber-700 hover:text-amber-900 font-medium">
+          <button onClick={selectAll} className="min-h-11 text-sm font-semibold text-primary-700 hover:underline">
             {selectedIds.length === items.length ? 'Bỏ chọn tất cả' : `Chọn tất cả (${items.length})`}
           </button>
           {selectedIds.length > 0 && (
@@ -177,14 +179,15 @@ export default function TemplatesPage() {
       {loading ? (
         <LoadingSpinner />
       ) : items.length === 0 ? (
-        <div className="text-center py-16 text-gray-400">
-          <BookTemplate className="h-12 w-12 mx-auto mb-3 opacity-50" />
-          <p>Chưa có mẫu {tab === 'lessons' ? 'bài học' : 'bài tập'} nào.</p>
-          <p className="text-xs mt-1">
-            {isAdmin
-              ? 'Đánh dấu bài học/bài tập là "Mẫu" để hiện ở đây.'
-              : 'Admin chưa cấp quyền sử dụng mẫu nào cho bạn.'}
-          </p>
+        <div className="app-card">
+          <EmptyState
+            icon={BookTemplate}
+            message={`Chưa có mẫu ${tab === 'lessons' ? 'bài học' : 'bài tập'} nào. ${
+              isAdmin
+                ? 'Đánh dấu bài học hoặc bài tập là "Mẫu" để hiện ở đây.'
+                : 'Admin chưa cấp quyền sử dụng mẫu nào cho bạn.'
+            }`}
+          />
         </div>
       ) : tab === 'lessons' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -193,34 +196,35 @@ export default function TemplatesPage() {
             return (
               <div
                 key={lesson.id}
-                className={`bg-white rounded-xl border-2 p-4 transition-all cursor-pointer hover:shadow-md ${
-                  isSelected ? 'border-blue-500 bg-amber-50/30 shadow-md' : 'border-gray-200'
+                className={`app-card cursor-pointer p-4 outline-2 transition-shadow hover:shadow-md motion-reduce:transition-none ${
+                  isSelected ? 'outline-primary-600' : 'outline-transparent'
                 }`}
                 onClick={() => toggleSelect(lesson.id)}
               >
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <div className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 ${
-                      isSelected ? 'bg-blue-600 border-blue-600' : 'border-gray-300'
+                    <button type="button" role="checkbox" aria-checked={isSelected} aria-label={`Chọn ${lesson.title}`} className={`w-5 h-5 rounded border-2 focus-visible:ring-2 focus-visible:ring-primary-500 flex items-center justify-center flex-shrink-0 ${
+                      isSelected ? 'bg-primary-600 border-primary-600' : 'border-gray-300'
                     }`}>
                       {isSelected && <Check className="h-3 w-3 text-white" />}
-                    </div>
+                    </button>
                     <span className="text-xs text-gray-400 font-mono">#{lesson.order_index}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     {isAdmin && (
                       <button
                         onClick={(e) => { e.stopPropagation(); openPermissions(lesson) }}
-                        className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-amber-700 transition-colors"
+                        aria-label={`Quản lý quyền của ${lesson.title}`}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-primary-50 hover:text-primary-700"
                         title="Quản lý quyền"
                       >
                         <Shield className="h-4 w-4" />
                       </button>
                     )}
-                    <span className="text-xs px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full">Mẫu</span>
+                    <span className="text-xs px-2 py-0.5 bg-primary-50 text-primary-700 rounded-full">Mẫu</span>
                   </div>
                 </div>
-                <h3 className="text-sm font-semibold text-gray-800 mb-1 line-clamp-2">{lesson.title}</h3>
+                <h3 className="mb-1 line-clamp-2 text-base font-semibold">{lesson.title}</h3>
                 <div className="flex gap-2 mt-2">
                   {lesson.youtube_url && <span className="text-xs px-1.5 py-0.5 bg-red-50 text-red-600 rounded">🎬 Video</span>}
                   {lesson.file_url && <span className="text-xs px-1.5 py-0.5 bg-amber-50 text-amber-700 rounded">📎 File</span>}
@@ -228,9 +232,9 @@ export default function TemplatesPage() {
                 </div>
                 <button
                   onClick={(e) => { e.stopPropagation(); setPreviewItem({ ...lesson, _type: 'lesson' }) }}
-                  className="text-xs text-amber-700 hover:text-amber-900 mt-2 font-medium"
+                  className="mt-1 min-h-11 text-sm font-semibold text-primary-700 hover:underline"
                 >
-                  Xem trước →
+                  Xem trước
                 </button>
               </div>
             )
@@ -244,33 +248,34 @@ export default function TemplatesPage() {
             return (
               <div
                 key={a.id}
-                className={`bg-white rounded-xl border-2 p-4 transition-all cursor-pointer hover:shadow-md ${
-                  isSelected ? 'border-purple-500 bg-purple-50/30 shadow-md' : 'border-gray-200'
+                className={`app-card cursor-pointer p-4 outline-2 transition-shadow hover:shadow-md motion-reduce:transition-none ${
+                  isSelected ? 'outline-primary-600' : 'outline-transparent'
                 }`}
                 onClick={() => toggleSelect(a.id)}
               >
                 <div className="flex items-start justify-between mb-2">
-                  <div className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 ${
-                    isSelected ? 'bg-purple-600 border-purple-600' : 'border-gray-300'
+                  <button type="button" role="checkbox" aria-checked={isSelected} aria-label={`Chọn ${a.title}`} className={`w-5 h-5 rounded border-2 focus-visible:ring-2 focus-visible:ring-primary-500 flex items-center justify-center flex-shrink-0 ${
+                    isSelected ? 'bg-primary-600 border-primary-600' : 'border-gray-300'
                   }`}>
                     {isSelected && <Check className="h-3 w-3 text-white" />}
-                  </div>
+                  </button>
                   <div className="flex items-center gap-1">
                     {isAdmin && (
                       <button
                         onClick={(e) => { e.stopPropagation(); openPermissions(a) }}
-                        className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-purple-600 transition-colors"
+                        aria-label={`Quản lý quyền của ${a.title}`}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-primary-50 hover:text-primary-700"
                         title="Quản lý quyền"
                       >
                         <Shield className="h-4 w-4" />
                       </button>
                     )}
-                    <span className="text-xs px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full">
+                    <span className="text-xs px-2 py-0.5 bg-primary-50 text-primary-700 rounded-full">
                       {typeLabelMap[a.assignment_type] || a.assignment_type}
                     </span>
                   </div>
                 </div>
-                <h3 className="text-sm font-semibold text-gray-800 mb-1 line-clamp-2">{a.title}</h3>
+                <h3 className="mb-1 line-clamp-2 text-base font-semibold">{a.title}</h3>
                 <div className="flex gap-3 text-xs text-gray-500 mt-2">
                   <span>📝 {qCount} câu hỏi</span>
                   <span>🎯 {a.total_points || 0} điểm</span>
@@ -278,9 +283,9 @@ export default function TemplatesPage() {
                 </div>
                 <button
                   onClick={(e) => { e.stopPropagation(); setPreviewItem({ ...a, _type: 'assignment' }) }}
-                  className="text-xs text-purple-600 hover:text-purple-800 mt-2 font-medium"
+                  className="mt-1 min-h-11 text-sm font-semibold text-primary-700 hover:underline"
                 >
-                  Xem trước →
+                  Xem trước
                 </button>
               </div>
             )

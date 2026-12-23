@@ -7,6 +7,7 @@ import DashboardPage from '../pages/DashboardPage'
 import TeachersPage from '../pages/TeachersPage'
 import StudentsPage from '../pages/StudentsPage'
 import SubjectsPage from '../pages/SubjectsPage'
+import CourseAdminPage from '../pages/CourseAdminPage'
 import ClassesPage from '../pages/ClassesPage'
 import LessonsPage from '../pages/LessonsPage'
 import AssignmentsPage from '../pages/AssignmentsPage'
@@ -103,6 +104,14 @@ export default function AppRouter() {
           element={
             <RoleRoute roles={['admin']}>
               <SubjectsPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="course-admin"
+          element={
+            <RoleRoute roles={['admin']}>
+              <CourseAdminPage />
             </RoleRoute>
           }
         />

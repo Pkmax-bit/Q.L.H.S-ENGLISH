@@ -277,7 +277,7 @@ const GUIDES = [
     tourId: 'lesson',
     steps: [
       { where: 'Menu → Bài học → Thêm', action: 'Bấm chỗ sáng.' },
-      { where: 'Từng phần form', action: 'Điền theo spotlight; tick xuất bản nếu muốn HS thấy ngay.' },
+      { where: 'Từng phần form', action: 'Điền theo spotlight; bấm Xuất bản nếu muốn HS thấy ngay, hoặc Lưu nháp.' },
     ],
   },
 ]

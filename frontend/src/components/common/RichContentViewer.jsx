@@ -164,6 +164,11 @@ function injectStyles() {
   stylesInjected = true
 }
 
+// Quill lưu mọi dấu cách thành &nbsp; làm chữ bị bẻ giữa từ. Chỉ đổi dấu đơn nằm giữa chữ, giữ khoảng trắng cố ý.
+function restoreSpaces(html) {
+  return String(html).replace(/&nbsp;/g, '\u00a0').replace(/(?<![\s>])\u00a0(?![\s<])/g, ' ')
+}
+
 export default function RichContentViewer({ content, className = '' }) {
   if (!content) return null
 
@@ -172,7 +177,7 @@ export default function RichContentViewer({ content, className = '' }) {
   return (
     <div
       className={`rich-content-viewer ${className}`}
-      dangerouslySetInnerHTML={{ __html: content }}
+      dangerouslySetInnerHTML={{ __html: restoreSpaces(content) }}
     />
   )
 }

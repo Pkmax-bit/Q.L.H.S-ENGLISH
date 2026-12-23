@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import Button from '../components/common/Button'
 import Modal from '../components/common/Modal'
+import EmptyState from '../components/common/EmptyState'
 import Input from '../components/common/Input'
 import Select from '../components/common/Select'
 import LoadingSpinner from '../components/common/LoadingSpinner'
@@ -76,43 +77,40 @@ export default function LessonBundlesPage() {
     <div className="space-y-4">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Package className="h-6 w-6 text-amber-700" />
-            Bộ bài học
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="app-page-title">Bộ bài học</h1>
+          <p className="app-page-subtitle max-w-2xl">
             Gom nhiều bài học (bài mẫu hoặc bài đã có) thành một bộ. Khi áp
             dụng vào lớp, bạn có thể chọn cả bộ hoặc chỉ vài bài trong bộ.
           </p>
         </div>
-        <Button icon={Plus} onClick={() => { setEditing(null); setShowForm(true) }}>
+        <Button icon={Plus} className="min-h-11" onClick={() => { setEditing(null); setShowForm(true) }}>
           Tạo bộ mới
         </Button>
       </div>
 
       <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <Search className="absolute left-3 top-1/2 z-10 -translate-y-1/2 h-4 w-4 text-gray-400" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Tìm bộ bài học..."
-          className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+          aria-label="Tìm bộ bài học"
+          className="w-full min-h-11 pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500"
         />
       </div>
 
       {loading ? (
         <LoadingSpinner />
       ) : bundles.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <Package className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 font-medium">Chưa có bộ bài học nào</p>
-          <p className="text-sm text-gray-400 mt-1">
-            Bấm <strong>"Tạo bộ mới"</strong> để gom các bài học thành một bộ.
-          </p>
+        <div className="app-card">
+          <EmptyState
+            icon={Package}
+            message={search ? 'Không có bộ nào khớp từ khóa.' : 'Chưa có bộ bài học nào. Bấm «Tạo bộ mới» để gom các bài học thành một bộ.'}
+          />
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {bundles.map((b) => (
             <BundleRow
               key={b.id}
@@ -195,21 +193,23 @@ function BundleRow({
   }
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors">
+    <div className="app-card overflow-hidden">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-4">
         <button
           onClick={handleToggle}
-          className="p-1 rounded hover:bg-gray-200 text-gray-500"
+          aria-expanded={expanded}
+          aria-label={`${expanded ? 'Thu gọn' : 'Mở'} bộ ${bundle.name}`}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-primary-600 hover:bg-primary-50"
         >
           {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
-        <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center text-amber-700 flex-shrink-0">
+        <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 sm:flex">
           <Package className="h-5 w-5" />
         </div>
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1 basis-40">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-sm font-semibold text-gray-800">{bundle.name}</p>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">
+            <p className="font-semibold text-slate-900">{bundle.name}</p>
+            <span className="text-xs px-2 py-0.5 rounded-full bg-primary-50 text-primary-700">
               {bundle.item_count} bài
             </span>
             {bundle.subject_name && (
@@ -222,13 +222,14 @@ function BundleRow({
             <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{bundle.description}</p>
           )}
         </div>
-        <div className="flex items-center gap-1 flex-shrink-0">
-          <Button size="sm" variant="outline" icon={Plus} onClick={onAddItems}>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <Button size="sm" variant="outline" icon={Plus} className="min-h-11" onClick={onAddItems}>
             Thêm bài
           </Button>
           <button
             onClick={onEdit}
-            className="p-2 rounded-lg hover:bg-amber-100 text-amber-600"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-primary-700 hover:bg-primary-50"
+            aria-label={`Sửa bộ ${bundle.name}`}
             title="Sửa"
           >
             <Pencil className="h-4 w-4" />
@@ -236,7 +237,8 @@ function BundleRow({
           {canDelete && (
             <button
               onClick={onDelete}
-              className="p-2 rounded-lg hover:bg-red-100 text-red-500"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-red-600 hover:bg-red-50"
+              aria-label={`Xóa bộ ${bundle.name}`}
               title="Xóa"
             >
               <Trash2 className="h-4 w-4" />
@@ -259,7 +261,7 @@ function BundleRow({
                 <li key={it.item_id} className="flex items-center gap-3 px-3 py-2">
                   <GripVertical className="h-4 w-4 text-gray-300" />
                   <span className="text-xs text-gray-400 w-6">#{idx + 1}</span>
-                  <BookOpen className="h-4 w-4 text-blue-400" />
+                  <BookOpen className="h-4 w-4 text-primary-500" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-gray-800 truncate">{it.title}</p>
                     <p className="text-xs text-gray-400">
@@ -269,7 +271,8 @@ function BundleRow({
                   </div>
                   <button
                     onClick={() => handleRemoveItem(it.id)}
-                    className="p-1.5 rounded hover:bg-red-100 text-red-400"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl text-red-600 hover:bg-red-50"
+                    aria-label={`Gỡ ${it.title} khỏi bộ`}
                     title="Gỡ khỏi bộ"
                   >
                     <X className="h-4 w-4" />
@@ -463,13 +466,13 @@ function AddLessonsToBundleModal({ isOpen, onClose, bundle, onAdded }) {
       <div className="space-y-3">
         <div className="flex items-center gap-3 flex-wrap">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 z-10 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm bài học..."
-              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
             />
           </div>
           <label className="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
@@ -502,23 +505,23 @@ function AddLessonsToBundleModal({ isOpen, onClose, bundle, onAdded }) {
                     inBundle
                       ? 'border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed'
                       : isSelected
-                        ? 'border-blue-500 bg-amber-50/40'
+                        ? 'border-primary-600 bg-primary-50'
                         : 'border-gray-200 bg-white hover:border-gray-300'
                   }`}
                 >
                   <div
                     className={`w-5 h-5 mt-0.5 rounded border-2 flex items-center justify-center flex-shrink-0 ${
-                      isSelected ? 'bg-blue-600 border-blue-600' : 'border-gray-300'
+                      isSelected ? 'bg-primary-600 border-primary-600' : 'border-gray-300'
                     }`}
                   >
                     {(isSelected || inBundle) && <Check className="h-3 w-3 text-white" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <BookOpen className="h-4 w-4 text-blue-400" />
+                      <BookOpen className="h-4 w-4 text-primary-500" />
                       <p className="text-sm font-medium text-gray-800 truncate">{l.title}</p>
                       {l.is_template && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary-50 text-primary-700">
                           Mẫu
                         </span>
                       )}
