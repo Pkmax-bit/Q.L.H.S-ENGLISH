@@ -19,6 +19,9 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 )
 
+// Trang ai cũng xem được: phiên cũ hết hạn thì xem tiếp như khách, không đẩy về /login
+const isPublicPage = () => /^\/($|login|dk\/|khoa-hoc|don-hang)/.test(window.location.pathname)
+
 // Response interceptor: auto refresh on 401
 let isRefreshing = false
 let failedQueue = []
@@ -53,7 +56,9 @@ api.interceptors.response.use(
           failedQueue.push({ resolve, reject })
         })
           .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`
+            originalRequest._retry = true
+            if (token) originalRequest.headers.Authorization = `Bearer ${token}`
+            else delete originalRequest.headers.Authorization
             return api(originalRequest)
           })
           .catch((err) => Promise.reject(err))
@@ -88,17 +93,20 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
         return api(originalRequest)
       } catch (refreshError) {
-        processQueue(refreshError, null)
         // Only redirect to login if refresh truly failed
         // Clear tokens but don't force redirect — let ProtectedRoute handle it
         localStorage.removeItem('accessToken')
         localStorage.removeItem('refreshToken')
         localStorage.removeItem('user')
-        
-        // Only redirect if we're not already on login page
-        if (!window.location.pathname.includes('/login')) {
-          window.location.href = '/login'
+        delete api.defaults.headers.common.Authorization
+
+        if (isPublicPage()) {
+          processQueue(null, null)
+          delete originalRequest.headers.Authorization
+          return api(originalRequest)
         }
+        processQueue(refreshError, null)
+        window.location.href = '/login'
         return Promise.reject(refreshError)
       } finally {
         isRefreshing = false

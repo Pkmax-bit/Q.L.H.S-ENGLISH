@@ -2,18 +2,21 @@ import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Header from './Header'
+import AppScene from './AppScene'
 import Toast from '../common/Toast'
 import MessengerDock from '../messenger/presentation/MessengerDock'
 import { TourProvider } from '../../context/TourContext'
+import { useAuth } from '../../hooks/useAuth'
 import clsx from 'clsx'
 
 export default function MainLayout() {
+  const { user } = useAuth()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
     <TourProvider>
-      <div className="relative min-h-screen bg-[var(--color-page-bg)]">
+      <div className="app-scene-host relative min-h-screen bg-[var(--color-page-bg)]">
         {/* Hình nền / gradient */}
         <div
           className="fixed inset-0 pointer-events-none z-0"
@@ -29,10 +32,10 @@ export default function MainLayout() {
           className="fixed inset-0 pointer-events-none z-0"
           style={{ backgroundColor: 'var(--bg-overlay, rgba(0,0,0,0))' }}
         />
-        {/* Mesh fallback khi không có hình nền */}
-        <div className="app-shell-mesh" aria-hidden />
+        {/* Cảnh theo vai trò khi không có hình nền. Chừa thanh bên để kính mờ ở đó khỏi vẽ lại từng khung hình */}
+        <AppScene role={user?.role} className={collapsed ? 'lg:left-20' : 'lg:left-64'} />
 
-        <div className="relative z-10 flex min-h-screen">
+        <div className="app-scene-text relative z-10 flex min-h-screen">
           <Sidebar
             collapsed={collapsed}
             setCollapsed={setCollapsed}

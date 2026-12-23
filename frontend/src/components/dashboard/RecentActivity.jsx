@@ -4,24 +4,24 @@ import {
 import { formatDateTime } from '../../utils/formatDate'
 
 const TYPE_META = {
-  student_enrolled: { icon: UserPlus, color: 'text-emerald-600 bg-emerald-50' },
-  teacher_added: { icon: UserPlus, color: 'text-blue-600 bg-blue-50' },
-  class_created: { icon: School, color: 'text-violet-600 bg-violet-50' },
-  finance_income: { icon: ArrowUpCircle, color: 'text-green-600 bg-green-50' },
-  finance_expense: { icon: ArrowDownCircle, color: 'text-red-600 bg-red-50' },
+  student_enrolled: { icon: UserPlus, color: 'text-primary-600 bg-primary-50' },
+  teacher_added: { icon: UserPlus, color: 'text-primary-600 bg-primary-50' },
+  class_created: { icon: School, color: 'text-primary-600 bg-primary-50' },
+  finance_income: { icon: ArrowUpCircle, color: 'text-primary-600 bg-primary-50' },
+  finance_expense: { icon: ArrowDownCircle, color: 'text-amber-800 bg-amber-50' },
 }
 
 function getMeta(type) {
-  return TYPE_META[type] || { icon: Clock, color: 'text-stone-500 bg-stone-50' }
+  return TYPE_META[type] || { icon: Clock, color: 'text-primary-600 bg-primary-50' }
 }
 
 export default function RecentActivity({ activities = [] }) {
   return (
-    <div className="app-card p-5 h-full">
-      <h3 className="text-base font-semibold text-stone-900 mb-4">Hoạt động gần đây</h3>
+    <div className="app-card h-full p-5 sm:p-6">
+      <h2 className="mb-4 font-display text-lg font-semibold text-primary-900">Hoạt động gần đây</h2>
 
       {activities.length === 0 ? (
-        <p className="text-sm text-stone-400 text-center py-10">Chưa có hoạt động nào</p>
+        <p className="py-10 text-center text-slate-600">Chưa có hoạt động nào</p>
       ) : (
         <div className="space-y-3 max-h-[22rem] overflow-y-auto pr-1">
           {activities.slice(0, 12).map((activity, index) => {
@@ -33,10 +33,10 @@ export default function RecentActivity({ activities = [] }) {
                   <Icon className="h-4 w-4" />
                 </div>
                 <div className="flex-1 min-w-0 pt-0.5">
-                  <p className="text-sm text-stone-700 leading-snug">
+                  <p className="leading-snug text-slate-800">
                     {activity.description || activity.message || activity.title}
                   </p>
-                  <p className="text-xs text-stone-400 mt-1">
+                  <p className="mt-0.5 text-sm text-slate-600">
                     {formatDateTime(activity.createdAt || activity.created_at || activity.date)}
                   </p>
                 </div>
