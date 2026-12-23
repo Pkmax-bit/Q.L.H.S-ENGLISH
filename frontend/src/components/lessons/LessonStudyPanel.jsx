@@ -1,116 +1,184 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  BookOpen, CheckCircle2, Headphones, Mic, Pause, PenLine, RotateCcw, Volume2,
-} from 'lucide-react'
+import { CheckCircle2, Circle, Mic, Pause, Volume2 } from 'lucide-react'
 import RichContentViewer from '../common/RichContentViewer'
 import { buildLessonStudy, isStepComplete, scorePractice, scoreVocab } from '../../utils/lessonStudy'
 import { resolveUploadUrl } from '../../utils/uploadUrl'
 import { speakEnglish, stopSpeech } from '../../utils/speech'
 
-const STEP_ICONS = {
-  learn: BookOpen,
-  vocab: Volume2,
-  practice: Headphones,
-  speak: Mic,
-  write: PenLine,
-  result: CheckCircle2,
-}
+const PRIMARY_BUTTON = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-40'
+const OUTLINE_BUTTON = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-40'
 
+/**
+ * @param {(state: {completed: boolean, onResultStep: boolean, complete: () => Promise<boolean>}) => React.ReactNode} [footer]
+ *   Khi có, nơi gọi tự đặt nút hoàn thành; complete() trả false nếu lưu lỗi.
+ * @param {boolean} [autoStart] Mở bài vài giây thì ghi nhận "đang học".
+ */
 export default function LessonStudyPanel({
   lesson,
   progress,
   onSave,
   footer,
+  autoStart = false,
 }) {
   const study = useMemo(() => buildLessonStudy(lesson), [lesson])
   const [stepId, setStepId] = useState(progress?.current_step || 'learn')
   const [answers, setAnswers] = useState(() => progress?.answers || {})
-  const [saving, setSaving] = useState(false)
-  const saveTimer = useRef(null)
+  const [saveState, setSaveState] = useState('idle') // idle | saving | error
+  const latest = useRef({ stepId, answers })
+  const touched = useRef(false)
+  const pending = useRef(null) // { timer, run }
+  const saveQueue = useRef(Promise.resolve())
+  const stepsRef = useRef(null)
 
-  useEffect(() => {
-    setAnswers(progress?.answers || {})
-    setStepId(progress?.current_step || 'learn')
-    return () => stopSpeech()
-  }, [lesson?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const persist = (nextAnswers, extra = {}) => {
-    if (!onSave) return
-    clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(async () => {
-      setSaving(true)
-      try {
-        const completedSteps = study.steps
-          .filter((step) => step.id !== 'result' && isStepComplete(step.id, study, nextAnswers))
-          .map((step) => step.id)
-        const practice = scorePractice(study.questions, nextAnswers.practice)
-        await onSave({
-          current_step: extra.current_step || stepId,
-          answers: nextAnswers,
-          completed_steps: completedSteps,
-          practice_score: practice.total ? practice.correct : null,
-          practice_total: practice.total || null,
-          status: extra.status || (nextAnswers.completed ? 'completed' : 'in_progress'),
-        })
-      } finally {
-        setSaving(false)
-      }
-    }, 250)
+  const flush = () => {
+    if (!pending.current) return
+    clearTimeout(pending.current.timer)
+    const { run } = pending.current
+    pending.current = null
+    run()
   }
 
-  const updateAnswers = (patch, extra) => {
-    setAnswers((prev) => {
-      const next = { ...prev, ...patch }
-      persist(next, extra)
-      return next
-    })
+  useEffect(() => {
+    touched.current = false
+    return () => {
+      flush()
+      stopSpeech()
+    }
+  }, [lesson?.id])
+
+  // Tiến độ có thể về sau khi panel đã hiện; chỉ nhận khi học viên chưa sửa gì.
+  useEffect(() => {
+    if (touched.current) return
+    const own = progress?.lesson_id === lesson?.id ? progress : null
+    latest.current = { stepId: own?.current_step || 'learn', answers: own?.answers || {} }
+    setStepId(latest.current.stepId)
+    setAnswers(latest.current.answers)
+  }, [lesson?.id, progress])
+
+  // Lưu lần lượt để lần lưu cũ về chậm không đè lần mới.
+  const save = () => {
+    if (!onSave) return Promise.resolve(true)
+    touched.current = true
+    const { stepId: currentStep, answers: currentAnswers } = latest.current
+    const practice = scorePractice(study.questions, currentAnswers.practice)
+    const payload = {
+      current_step: currentStep,
+      answers: currentAnswers,
+      completed_steps: study.steps
+        .filter((step) => step.id !== 'result' && isStepComplete(step.id, study, currentAnswers))
+        .map((step) => step.id),
+      practice_score: practice.total ? practice.correct : null,
+      practice_total: practice.total || null,
+      status: currentAnswers.completed || progress?.status === 'completed' ? 'completed' : 'in_progress',
+    }
+    setSaveState('saving')
+    const result = saveQueue.current.then(() => onSave(payload)).then(
+      () => { setSaveState('idle'); return true },
+      () => { setSaveState('error'); return false }
+    )
+    saveQueue.current = result
+    return result
+  }
+
+  const saveSoon = () => {
+    touched.current = true
+    clearTimeout(pending.current?.timer)
+    pending.current = { run: save, timer: setTimeout(flush, 250) }
+  }
+
+  const applyAnswers = (patch) => {
+    latest.current = { ...latest.current, answers: { ...latest.current.answers, ...patch } }
+    setAnswers(latest.current.answers)
+  }
+
+  const updateAnswers = (patch) => {
+    applyAnswers(patch)
+    saveSoon()
   }
 
   const goTo = (id) => {
+    stopSpeech()
+    latest.current = { ...latest.current, stepId: id }
     setStepId(id)
-    persist(answers, { current_step: id })
+    saveSoon()
+    stepsRef.current?.scrollIntoView({ block: 'nearest' })
   }
+
+  const complete = async () => {
+    clearTimeout(pending.current?.timer)
+    pending.current = null
+    const before = latest.current.answers
+    applyAnswers({ completed: true, learnDone: true })
+    const saved = await save()
+    if (!saved) {
+      latest.current = { ...latest.current, answers: { ...latest.current.answers, completed: before.completed, learnDone: before.learnDone } }
+      setAnswers(latest.current.answers)
+    }
+    return saved
+  }
+
+  const completed = Boolean(answers.completed) || progress?.status === 'completed'
+
+  useEffect(() => {
+    if (!autoStart || completed) return
+    const timer = setTimeout(() => { if (!touched.current) save() }, 3000)
+    return () => clearTimeout(timer)
+  }, [autoStart, lesson?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const currentIndex = Math.max(0, study.steps.findIndex((step) => step.id === stepId))
   const current = study.steps[currentIndex] || study.steps[0]
+  const goNext = () => goTo(study.steps[currentIndex + 1]?.id || 'result')
+  const nextLabel = study.steps[currentIndex + 1]?.label
   const media = study.media
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {study.steps.map((step, idx) => {
-          const Icon = STEP_ICONS[step.id] || BookOpen
-          const done = isStepComplete(step.id, study, answers)
-          const active = step.id === current.id
-          return (
-            <button
-              key={step.id}
-              type="button"
-              onClick={() => goTo(step.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-                active
-                  ? 'bg-amber-500 text-white border-amber-500'
-                  : done
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : 'bg-white text-gray-600 border-gray-200 hover:border-amber-300'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {idx + 1}. {step.label}
-              <span className="opacity-80">· {step.skill}</span>
-            </button>
-          )
-        })}
-      </div>
+    <div className="space-y-5">
+      <nav ref={stepsRef} aria-label="Các bước trong bài" className="scroll-mt-20">
+        <ol className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+          {study.steps.map((step, idx) => {
+            const active = step.id === current.id
+            const done = isStepComplete(step.id, study, answers)
+            return (
+              <li key={step.id}>
+                <button
+                  type="button"
+                  onClick={() => goTo(step.id)}
+                  aria-current={active ? 'step' : undefined}
+                  title={`Kỹ năng: ${step.skill}`}
+                  className={`flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-semibold transition-colors motion-reduce:transition-none sm:px-3 ${
+                    active
+                      ? 'border-primary-600 bg-primary-600 text-white'
+                      : done
+                        ? 'border-primary-200 bg-primary-50 text-primary-700'
+                        : 'border-gray-200 bg-white text-gray-700 hover:border-primary-300'
+                  }`}
+                >
+                  {done && <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />}
+                  {idx + 1}. {step.label}
+                  {done && <span className="sr-only">(đã xong)</span>}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </nav>
 
-      {saving && <p className="text-xs text-gray-400">Đang lưu tiến độ…</p>}
+      <div role="status" className="text-sm">
+        {saveState === 'saving' && <span className="text-gray-500">Đang lưu tiến độ…</span>}
+        {saveState === 'error' && (
+          <span className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-4 py-2 text-amber-900">
+            Chưa lưu được tiến độ. Đừng đóng trang vội nhé.
+            <button type="button" onClick={save} className="min-h-11 font-semibold underline">Lưu lại</button>
+          </span>
+        )}
+      </div>
 
       {current.id === 'learn' && (
         <section className="space-y-4">
           {study.unitMeta && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div className="rounded-xl bg-primary-50 px-4 py-3 text-sm text-primary-800">
               <p className="font-semibold">{study.parsed?.kind} · {study.unitMeta.topic}</p>
-              <p className="text-amber-800 mt-0.5">Kỹ năng chính: {study.unitMeta.skill}. Làm lần lượt Học → Từ vựng → Luyện → Nói → Viết.</p>
+              <p className="mt-0.5">Kỹ năng chính: {study.unitMeta.skill}. Làm lần lượt từng bước ở trên.</p>
             </div>
           )}
           <LessonMediaBlock
@@ -121,19 +189,14 @@ export default function LessonStudyPanel({
             isPhoto={study.isPhoto}
           />
           {lesson.content && (
-            <div className="bg-gray-50 rounded-xl border border-gray-200 p-5">
-              <RichContentViewer content={lesson.content} />
-            </div>
+            <RichContentViewer content={lesson.content} className="max-w-[72ch] overflow-x-auto" />
           )}
           <button
             type="button"
-            onClick={() => {
-              updateAnswers({ learnDone: true }, { current_step: study.steps[1]?.id || 'result' })
-              goTo(study.steps[1]?.id || 'result')
-            }}
-            className="px-4 py-2.5 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600"
+            onClick={() => { updateAnswers({ learnDone: true }); goNext() }}
+            className={completed ? OUTLINE_BUTTON : PRIMARY_BUTTON}
           >
-            Đã đọc xong — sang bước sau
+            Đã học xong, sang bước {nextLabel}
           </button>
         </section>
       )}
@@ -144,7 +207,8 @@ export default function LessonStudyPanel({
           values={answers.vocab || {}}
           image={media.images[0]?.url}
           onChange={(vocab) => updateAnswers({ vocab })}
-          onFinish={() => goTo('practice')}
+          nextLabel={nextLabel}
+          onFinish={goNext}
         />
       )}
 
@@ -156,7 +220,8 @@ export default function LessonStudyPanel({
           isListening={study.isListening}
           onChange={(practice) => updateAnswers({ practice, practiceChecked: false })}
           onCheck={() => updateAnswers({ practiceChecked: true })}
-          onFinish={() => goTo('speak')}
+          nextLabel={nextLabel}
+          onFinish={goNext}
         />
       )}
 
@@ -165,7 +230,8 @@ export default function LessonStudyPanel({
           prompt={study.speak}
           done={Boolean(answers.speakDone)}
           onDone={() => updateAnswers({ speakDone: true })}
-          onFinish={() => goTo('write')}
+          nextLabel={nextLabel}
+          onFinish={goNext}
         />
       )}
 
@@ -174,7 +240,8 @@ export default function LessonStudyPanel({
           prompt={study.write}
           value={answers.write || ''}
           onChange={(write) => updateAnswers({ write })}
-          onFinish={() => goTo('result')}
+          nextLabel={nextLabel}
+          onFinish={goNext}
         />
       )}
 
@@ -182,11 +249,12 @@ export default function LessonStudyPanel({
         <ResultStep
           study={study}
           answers={answers}
-          onComplete={() => updateAnswers({ completed: true, learnDone: true }, { status: 'completed', current_step: 'result' })}
+          completed={completed}
+          onComplete={footer ? null : complete}
         />
       )}
 
-      {footer}
+      {footer?.({ completed, onResultStep: current.id === 'result', complete })}
     </div>
   )
 }
@@ -219,8 +287,8 @@ function AudioPlayButton({ text, label = 'Phát âm thanh', className = '' }) {
     <button
       type="button"
       onClick={toggle}
-      className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold ${
-        playing ? 'bg-red-600 text-white' : 'bg-sky-600 text-white hover:bg-sky-700'
+      className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold ${
+        playing ? 'bg-red-700 text-white' : 'bg-primary-600 text-white hover:bg-primary-700'
       } ${className}`}
     >
       {playing ? <Pause className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
@@ -240,21 +308,21 @@ function LessonMediaBlock({ media, title, sampleAudio, isListening, isPhoto }) {
   return (
     <div className="space-y-3">
       {isListening && sampleAudio && (
-        <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl bg-primary-50 p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-sky-900">Audio bài nghe</p>
-            <p className="text-xs text-sky-800 mt-0.5">Bấm phát để nghe giọng tiếng Anh của bài (loa máy phải bật).</p>
+            <p className="text-sm font-semibold text-primary-800">Audio bài nghe</p>
+            <p className="text-sm text-primary-800 mt-0.5">Bấm phát để nghe giọng tiếng Anh của bài (loa máy phải bật).</p>
           </div>
           <AudioPlayButton text={sampleAudio} label="Nghe mẫu" />
         </div>
       )}
       {showImages.map((img) => (
-        <figure key={img.url} className="rounded-2xl overflow-hidden border border-amber-200 bg-amber-50">
+        <figure key={img.url} className="rounded-2xl overflow-hidden border border-gray-200 bg-white">
           <img src={mediaSrc(img.url)} alt={img.caption || title} className="w-full max-h-[380px] object-contain bg-white" />
-          {img.caption && <figcaption className="px-4 py-2 text-xs font-medium text-amber-900">{img.caption}</figcaption>}
+          {img.caption && <figcaption className="px-4 py-2 text-sm text-gray-700">{img.caption}</figcaption>}
         </figure>
       ))}
-      {(media.youtubeId || media.videoFile || media.extraVideos?.length) && (
+      {(media.youtubeId || media.videoFile || media.extraVideos?.length > 0) && (
         <div>
           <p className="text-sm font-semibold text-gray-700 mb-2">Video bài giảng</p>
           {media.youtubeId && (
@@ -287,12 +355,12 @@ function LessonMediaBlock({ media, title, sampleAudio, isListening, isPhoto }) {
       )}
       <div className="flex flex-wrap gap-2">
         {media.driveUrl && (
-          <a href={media.driveUrl} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-yellow-50 border border-yellow-200 text-xs text-yellow-800">
+          <a href={media.driveUrl} target="_blank" rel="noreferrer" className={OUTLINE_BUTTON}>
             Google Drive
           </a>
         )}
         {media.fileUrl && !media.videoFile && !media.audioFile && !media.images.some((img) => img.url === media.fileUrl) && (
-          <a href={mediaSrc(media.fileUrl)} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          <a href={mediaSrc(media.fileUrl)} target="_blank" rel="noreferrer" className={OUTLINE_BUTTON}>
             Tệp đính kèm
           </a>
         )}
@@ -301,7 +369,7 @@ function LessonMediaBlock({ media, title, sampleAudio, isListening, isPhoto }) {
   )
 }
 
-function VocabStep({ vocab, values, image, onChange, onFinish }) {
+function VocabStep({ vocab, values, image, onChange, onFinish, nextLabel }) {
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const item = vocab[index]
@@ -319,7 +387,7 @@ function VocabStep({ vocab, values, image, onChange, onFinish }) {
       <button
         type="button"
         onClick={() => setFlipped((v) => !v)}
-        className="w-full min-h-[160px] rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white px-6 py-8 text-center"
+        className="w-full min-h-[160px] rounded-2xl border border-primary-200 bg-primary-50 px-6 py-8 text-center"
       >
         {!flipped ? (
           <>
@@ -328,7 +396,7 @@ function VocabStep({ vocab, values, image, onChange, onFinish }) {
           </>
         ) : (
           <>
-            <p className="text-lg font-semibold text-amber-800">{item.meaning}</p>
+            <p className="text-lg font-semibold text-primary-800">{item.meaning}</p>
             <p className="text-sm text-gray-600 mt-2 italic">{item.example}</p>
           </>
         )}
@@ -337,22 +405,25 @@ function VocabStep({ vocab, values, image, onChange, onFinish }) {
         value={values[item.word] || ''}
         onChange={(e) => onChange({ ...values, [item.word]: e.target.value })}
         placeholder="Gõ lại từ tiếng Anh"
-        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+        aria-label="Gõ lại từ tiếng Anh"
+        autoCapitalize="none"
+        autoComplete="off"
+        className="min-h-11 w-full rounded-xl border border-gray-400 px-3 py-2 text-base"
       />
-      <div className="flex items-center justify-between text-sm">
-        <button type="button" disabled={index === 0} onClick={() => { setIndex((i) => i - 1); setFlipped(false) }} className="px-3 py-2 rounded-lg bg-gray-100 disabled:opacity-40">Trước</button>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <button type="button" disabled={index === 0} onClick={() => { setIndex((i) => i - 1); setFlipped(false) }} className={OUTLINE_BUTTON}>Từ trước</button>
         <span className="text-gray-500">{index + 1}/{vocab.length} · Đúng {correct}/{total}</span>
         {index < vocab.length - 1 ? (
-          <button type="button" onClick={() => { setIndex((i) => i + 1); setFlipped(false) }} className="px-3 py-2 rounded-lg bg-amber-500 text-white">Từ tiếp</button>
+          <button type="button" onClick={() => { setIndex((i) => i + 1); setFlipped(false) }} className={PRIMARY_BUTTON}>Từ tiếp</button>
         ) : (
-          <button type="button" onClick={onFinish} className="px-3 py-2 rounded-lg bg-emerald-600 text-white">Sang luyện</button>
+          <button type="button" onClick={onFinish} className={PRIMARY_BUTTON}>Sang bước {nextLabel}</button>
         )}
       </div>
     </div>
   )
 }
 
-function PracticeStep({ questions, values, checked, isListening, onChange, onCheck, onFinish }) {
+function PracticeStep({ questions, values, checked, isListening, onChange, onCheck, onFinish, nextLabel }) {
   const { correct, total } = scorePractice(questions, values)
   const answered = questions.every((_, idx) => values[idx] != null)
   const [showScript, setShowScript] = useState({})
@@ -382,7 +453,7 @@ function PracticeStep({ questions, values, checked, isListening, onChange, onChe
                 <button
                   type="button"
                   onClick={() => setShowScript((prev) => ({ ...prev, [idx]: !prev[idx] }))}
-                  className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-600"
+                  className={OUTLINE_BUTTON}
                 >
                   {revealed ? 'Ẩn lời thoại' : 'Hiện lời thoại'}
                 </button>
@@ -392,39 +463,44 @@ function PracticeStep({ questions, values, checked, isListening, onChange, onChe
               <p className="text-sm font-semibold text-gray-900">{item.prompt}</p>
             )}
             {hasAudio && !revealed && (
-              <p className="text-xs text-sky-800">Nghe audio rồi chọn A–D. Bấm “Hiện lời thoại” nếu cần đọc lại.</p>
+              <p className="text-sm text-primary-800">Nghe audio rồi chọn A–D. Bấm “Hiện lời thoại” nếu cần đọc lại.</p>
             )}
             <div className="space-y-2">
               {item.options.map((option, optIdx) => {
                 const selected = Number(chosen) === optIdx
                 const isCorrect = optIdx === item.answer
-                let tone = 'border-gray-200 hover:border-amber-300'
-                if (selected) tone = 'border-amber-400 bg-amber-50'
-                if (checked && isCorrect) tone = 'border-emerald-400 bg-emerald-50'
-                if (checked && selected && !isCorrect) tone = 'border-red-300 bg-red-50'
+                let tone = 'border-gray-300 hover:border-primary-400'
+                if (selected) tone = 'border-primary-600 bg-primary-50'
+                if (checked && isCorrect) tone = 'border-emerald-600 bg-emerald-50'
+                if (checked && selected && !isCorrect) tone = 'border-red-500 bg-red-50'
                 return (
                   <button
                     key={optIdx}
                     type="button"
                     onClick={() => onChange({ ...values, [idx]: optIdx })}
-                    className={`w-full text-left px-3 py-2 rounded-lg border text-sm ${tone}`}
+                    aria-pressed={selected}
+                    className={`min-h-11 w-full rounded-xl border px-3 py-2 text-left text-sm ${tone}`}
                   >
                     {String.fromCharCode(65 + optIdx)}. {option}
+                    {checked && isCorrect && <strong className="ml-2 text-emerald-800">Đáp án đúng</strong>}
+                    {checked && selected && !isCorrect && <strong className="ml-2 text-red-700">Bạn chọn</strong>}
                   </button>
                 )
               })}
             </div>
-            {checked && <p className="mt-2 text-xs text-gray-600">{item.explain}</p>}
+            {checked && <p className="mt-2 text-sm text-gray-700">{item.explain}</p>}
           </div>
         )
       })}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" disabled={!answered} onClick={onCheck} className="px-4 py-2 rounded-lg bg-amber-500 text-white text-sm font-semibold disabled:opacity-40">
-          Chấm bài {checked ? `(${correct}/${total})` : ''}
+        <button type="button" disabled={!answered} onClick={onCheck} className={checked ? OUTLINE_BUTTON : PRIMARY_BUTTON}>
+          Chấm bài
         </button>
+        {!answered && <p className="text-sm text-gray-700">Trả lời hết các câu để chấm bài.</p>}
+        {checked && <p role="status" className="text-sm font-semibold text-gray-900">Đúng {correct}/{total} câu</p>}
         {checked && (
-          <button type="button" onClick={onFinish} className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold">
-            Sang bước Nói
+          <button type="button" onClick={onFinish} className={PRIMARY_BUTTON}>
+            Sang bước {nextLabel}
           </button>
         )}
       </div>
@@ -432,11 +508,16 @@ function PracticeStep({ questions, values, checked, isListening, onChange, onChe
   )
 }
 
-function SpeakStep({ prompt, done, onDone, onFinish }) {
+function SpeakStep({ prompt, done, onDone, onFinish, nextLabel }) {
   const [recording, setRecording] = useState(false)
   const [url, setUrl] = useState('')
   const recorderRef = useRef(null)
   const chunksRef = useRef([])
+
+  // Rời bước khi đang thu thì tắt micro.
+  useEffect(() => () => {
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+  }, [])
 
   const start = async () => {
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -471,21 +552,21 @@ function SpeakStep({ prompt, done, onDone, onFinish }) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+      <div className="rounded-xl bg-primary-50 p-4 text-sm text-primary-800">
         <p className="font-semibold mb-1">Đề nói</p>
         <p>{prompt}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {!recording ? (
-          <button type="button" onClick={start} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-600 text-white text-sm font-semibold">
+          <button type="button" onClick={start} className={done ? OUTLINE_BUTTON : PRIMARY_BUTTON}>
             <Mic className="h-4 w-4" /> Thu âm
           </button>
         ) : (
-          <button type="button" onClick={stop} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold">
+          <button type="button" onClick={stop} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white">
             <Pause className="h-4 w-4" /> Dừng
           </button>
         )}
-        <button type="button" onClick={onDone} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-sm">
+        <button type="button" onClick={onDone} className={OUTLINE_BUTTON}>
           Tôi đã nói xong (không thu)
         </button>
       </div>
@@ -493,19 +574,19 @@ function SpeakStep({ prompt, done, onDone, onFinish }) {
         <audio controls src={url} className="w-full" />
       )}
       {done && (
-        <button type="button" onClick={onFinish} className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold">
-          Sang bước Viết
+        <button type="button" onClick={onFinish} className={PRIMARY_BUTTON}>
+          Sang bước {nextLabel}
         </button>
       )}
     </div>
   )
 }
 
-function WriteStep({ prompt, value, onChange, onFinish }) {
+function WriteStep({ prompt, value, onChange, onFinish, nextLabel }) {
   const ready = value.trim().length >= 12
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
+      <div className="rounded-xl bg-primary-50 p-4 text-sm text-primary-800">
         <p className="font-semibold mb-1">Đề viết</p>
         <p>{prompt}</p>
       </div>
@@ -513,20 +594,21 @@ function WriteStep({ prompt, value, onChange, onFinish }) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={7}
+        aria-label="Bài viết của bạn"
         placeholder="Viết câu trả lời tại đây (tối thiểu vài câu)..."
-        className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+        className="w-full rounded-xl border border-gray-400 px-3 py-2 text-base"
       />
-      <div className="flex items-center justify-between text-xs text-gray-500">
+      <div className="flex items-center justify-between text-sm text-gray-700">
         <span>{value.trim().length} ký tự</span>
-        <button type="button" disabled={!ready} onClick={onFinish} className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold disabled:opacity-40">
-          Xem kết quả
+        <button type="button" disabled={!ready} onClick={onFinish} className={PRIMARY_BUTTON}>
+          Xem {nextLabel?.toLowerCase()}
         </button>
       </div>
     </div>
   )
 }
 
-function ResultStep({ study, answers, onComplete }) {
+function ResultStep({ study, answers, completed, onComplete }) {
   const vocab = scoreVocab(study.vocab, answers.vocab)
   const practice = scorePractice(study.questions, answers.practice)
   const items = [
@@ -540,12 +622,12 @@ function ResultStep({ study, answers, onComplete }) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-        <p className="text-sm font-semibold text-emerald-900">Tiến độ bài này: {doneCount}/{items.length} chức năng</p>
+      <div className="rounded-2xl bg-primary-50 p-5">
+        <p className="font-semibold text-primary-800">Bạn đã làm {doneCount}/{items.length} phần</p>
         <ul className="mt-3 space-y-2">
           {items.map((item) => (
-            <li key={item.label} className="flex items-center gap-2 text-sm text-emerald-900">
-              {item.ok ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <RotateCcw className="h-4 w-4 text-amber-500" />}
+            <li key={item.label} className="flex items-center gap-2 text-sm text-primary-800">
+              {item.ok ? <CheckCircle2 className="h-4 w-4 text-primary-600" aria-label="Đã xong:" /> : <Circle className="h-4 w-4 text-gray-500" aria-label="Chưa xong:" />}
               {item.label}
             </li>
           ))}
@@ -554,14 +636,12 @@ function ResultStep({ study, answers, onComplete }) {
       {answers.write && (
         <div className="rounded-xl border border-gray-200 p-4 text-sm text-gray-700 whitespace-pre-wrap">{answers.write}</div>
       )}
-      {!answers.completed ? (
-        <button type="button" onClick={onComplete} className="px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold">
-          Đánh dấu hoàn thành bài
-        </button>
-      ) : (
-        <p className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700">
-          <CheckCircle2 className="h-4 w-4" /> Đã hoàn thành bài học
+      {completed ? (
+        <p className="inline-flex items-center gap-2 text-sm font-semibold text-primary-700">
+          <CheckCircle2 className="h-4 w-4" aria-hidden /> Bạn đã hoàn thành bài học này
         </p>
+      ) : onComplete && (
+        <button type="button" onClick={onComplete} className={PRIMARY_BUTTON}>Đánh dấu hoàn thành bài</button>
       )}
     </div>
   )
