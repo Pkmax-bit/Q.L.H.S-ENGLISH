@@ -44,6 +44,9 @@ const install = () => {
 
     insert(values) { this.op = 'insert'; this.values = values; return this; }
 
+    // shortcut: không gộp dòng trùng khoá, đủ cho test chỉ ghi một lần
+    upsert(values) { return this.insert(values); }
+
     update(values) { this.op = 'update'; this.values = values; return this; }
 
     delete() { this.op = 'delete'; return this; }
@@ -60,6 +63,8 @@ const install = () => {
     }
 
     order(col, { ascending = true } = {}) { this.sorts.push([col, ascending ? 1 : -1]); return this; }
+
+    limit(n) { return this.range(0, n - 1); }
 
     range(from, to) { this.slice = [from, to + 1]; return this; }
 

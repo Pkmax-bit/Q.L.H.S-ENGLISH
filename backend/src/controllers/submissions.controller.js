@@ -28,7 +28,7 @@ const submit = async (req, res, next) => {
 
 const getById = async (req, res, next) => {
   try {
-    const result = await submissionsService.getById(req.params.id);
+    const result = await submissionsService.getById(req.params.id, req.user);
     if (!result) return response.notFound(res, 'Submission not found');
     return response.success(res, result, 'Submission retrieved');
   } catch (error) { next(error); }
