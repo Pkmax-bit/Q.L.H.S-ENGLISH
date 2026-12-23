@@ -35,6 +35,10 @@ import ShopPlayPage from '../pages/ShopPlayPage'
 import HarvestContentPage from '../pages/HarvestContentPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import LandingPage from '../pages/LandingPage'
+import CoursesPage from '../pages/CoursesPage'
+import CourseDetailPage from '../pages/CourseDetailPage'
+import CourseCheckoutPage from '../pages/CourseCheckoutPage'
+import CourseOrderPage from '../pages/CourseOrderPage'
 import UserGuidePage from '../pages/UserGuidePage'
 import BookingBoardPage from '../pages/BookingBoardPage'
 import BookingBoardsPage from '../pages/BookingBoardsPage'
@@ -49,6 +53,12 @@ export default function AppRouter() {
 
       {/* Trang đăng ký lịch học công khai — chỉ cần số điện thoại, không qua ProtectedRoute */}
       <Route path="/dk/:slug" element={<BookingBoardPage />} />
+
+      {/* Xem và mua khóa học — công khai */}
+      <Route path="/khoa-hoc" element={<CoursesPage />} />
+      <Route path="/khoa-hoc/:slug" element={<CourseDetailPage />} />
+      <Route path="/khoa-hoc/:slug/dang-ky" element={<CourseCheckoutPage />} />
+      <Route path="/don-hang/:code" element={<CourseOrderPage />} />
 
       <Route
         element={
