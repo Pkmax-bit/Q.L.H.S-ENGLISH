@@ -85,7 +85,7 @@ export default function StudentClassGrid() {
 
 function NoCourses() {
   return (
-    <section className="app-card flex flex-col items-center px-6 py-14 text-center">
+    <section className="app-card rounded-3xl! flex flex-col items-center px-6 py-14 text-center">
       <GraduationCap className="h-12 w-12 text-primary-600" aria-hidden />
       <h2 className="mt-4 text-xl font-semibold">Bạn chưa có khóa học nào</h2>
       <p className="mt-2 max-w-md text-sm text-gray-700">
@@ -107,7 +107,7 @@ function CourseList({ classes }) {
   return (
     <>
       {loading && (
-        <div role="status" className="h-52 animate-pulse rounded-2xl bg-primary-100 motion-reduce:animate-none sm:h-44">
+        <div role="status" className="h-52 animate-pulse rounded-3xl bg-primary-100 motion-reduce:animate-none sm:h-44">
           <span className="sr-only">Đang tìm bài học tiếp theo của bạn</span>
         </div>
       )}
@@ -133,7 +133,7 @@ function NextLesson({ classes, details }) {
   if (!cls) {
     if (!classes.some((item) => details[item.id].total > 0)) return null
     return (
-      <section className="app-card flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
+      <section className="app-card rounded-3xl! flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
         <Trophy className="h-9 w-9 shrink-0 text-amber-600" aria-hidden />
         <div className="flex-1">
           <h2 className="text-xl font-semibold">Bạn đã học xong tất cả bài hiện có</h2>
@@ -150,7 +150,7 @@ function NextLesson({ classes, details }) {
   return (
     <section
       aria-labelledby="next-lesson-title"
-      className="flex flex-col gap-5 rounded-2xl bg-primary-800 p-6 sm:flex-row sm:items-center sm:p-8"
+      className="flex flex-col gap-5 rounded-3xl bg-primary-800 p-6 sm:flex-row sm:items-center sm:p-8"
     >
       <div className="min-w-0 flex-1">
         <p className="text-sm text-primary-100">{cls.name}</p>
@@ -163,7 +163,6 @@ function NextLesson({ classes, details }) {
       </div>
       <ActionButton
         to={learningUrl({ lop: cls.id, bai: resume.id })}
-        variant="accent"
         className="min-h-12 w-full px-6 text-base sm:w-auto"
       >
         {lastStudiedAt ? 'Học tiếp' : 'Bắt đầu học'} <ArrowRight className="h-5 w-5" aria-hidden />
@@ -178,7 +177,7 @@ function CourseCard({ cls, detail, loading }) {
   const meta = [cls.subject_name, STATUS_LABELS[cls.status]].filter(Boolean).join(' · ')
 
   return (
-    <article className="app-card flex h-full flex-col gap-4 p-5">
+    <article className="app-card rounded-3xl! flex h-full flex-col gap-4 p-5">
       <div>
         {meta && <p className="text-sm text-gray-500">{meta}</p>}
         <h3 className="text-lg font-semibold leading-snug break-words">{cls.name}</h3>
@@ -200,7 +199,7 @@ function CourseCard({ cls, detail, loading }) {
         : <p className="text-sm text-gray-700">Giáo viên chưa đăng bài học.</p>)}
 
       {detail && (detail.dueSoon.length > 0 || detail.overdueCount > 0) && (
-        <div className="rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+        <div className="rounded-2xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
           <ul className="space-y-1.5">
             {detail.dueSoon.slice(0, 2).map((item) => (
               <li key={item.id} className="flex items-start gap-2">

@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { Link } from 'react-router-dom'
-import { Check, ChevronDown, ListTree } from 'lucide-react'
+import { Check, ChevronDown, Map as MapIcon, Play } from 'lucide-react'
 import SearchBar from '../common/SearchBar'
 import {
   CURRICULUM_TRACKS, filterCurriculumUnits, groupLessonsIntoUnits, hasTcoCurriculum,
 } from '../../utils/lessonCurriculum'
 
 const SEARCH_FROM = 9
-const STATUS_TEXT = { completed: 'Đã xong', in_progress: 'Đang học' }
 
 /** Lộ trình bài học; trên điện thoại gập lại sau một nút. */
 export default function LessonRoadmap({ lessons, progressMap, currentId, lessonUrl }) {
@@ -33,7 +32,7 @@ export default function LessonRoadmap({ lessons, progressMap, currentId, lessonU
   }, [currentId, expanded])
 
   return (
-    <div className="app-card p-3">
+    <div className="app-card rounded-3xl! p-3">
       <button
         type="button"
         onClick={() => setExpanded((value) => !value)}
@@ -41,13 +40,18 @@ export default function LessonRoadmap({ lessons, progressMap, currentId, lessonU
         aria-controls="lesson-roadmap"
         className="flex min-h-11 w-full items-center gap-2 px-2 text-left font-semibold text-gray-900 lg:hidden"
       >
-        <ListTree className="h-5 w-5 shrink-0 text-primary-600" aria-hidden />
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-700">
+          <MapIcon className="h-5 w-5" aria-hidden />
+        </span>
         <span className="flex-1">
-          Lộ trình bài học{currentPosition > 0 && `: bài ${currentPosition}/${lessons.length}`}
+          Lộ trình{currentPosition > 0 && `: bài ${currentPosition}/${lessons.length}`}
         </span>
         <ChevronDown className={clsx('h-5 w-5 shrink-0', expanded && 'rotate-180')} aria-hidden />
       </button>
-      <h2 className="hidden px-2 py-1 text-lg font-semibold lg:block">Lộ trình bài học</h2>
+      <div className="hidden px-2 pt-1 lg:block">
+        <h2 className="text-xl font-semibold text-primary-700!">Lộ trình bài học</h2>
+        <p className="text-sm text-gray-700">{lessons.length} bài</p>
+      </div>
 
       <nav id="lesson-roadmap" aria-label="Lộ trình bài học" className={clsx('mt-2 lg:block', !expanded && 'hidden')}>
         {lessons.length >= SEARCH_FROM && (
@@ -62,7 +66,7 @@ export default function LessonRoadmap({ lessons, progressMap, currentId, lessonU
                     onClick={() => setTrack(item.id)}
                     aria-pressed={track === item.id}
                     className={clsx(
-                      'rounded-lg px-2.5 text-sm font-medium',
+                      'rounded-full px-2.5 text-sm font-medium',
                       track === item.id ? 'bg-primary-600 text-white' : 'text-gray-700 hover:bg-primary-50'
                     )}
                   >
@@ -100,10 +104,12 @@ export default function LessonRoadmap({ lessons, progressMap, currentId, lessonU
                 )}
                 {open && (
                   <ol>
-                    {unit.items.map((item) => (
+                    {unit.items.map((item, index) => (
                       <RoadmapItem
                         key={item.lesson.id}
                         item={item}
+                        index={index}
+                        isLast={index === unit.items.length - 1}
                         position={lessons.indexOf(item.lesson) + 1}
                         status={progressMap[item.lesson.id]?.status}
                         current={item.lesson.id === currentId}
@@ -122,36 +128,69 @@ export default function LessonRoadmap({ lessons, progressMap, currentId, lessonU
   )
 }
 
-function RoadmapItem({ item, position, status, current, to, onOpen }) {
+// Con đường uốn: mỗi chấm lệch ngang theo nhịp này (px), chấm đầu cách mép 8px và rộng 40px.
+const BENDS = [0, 14, 20, 12]
+const nodeCenter = (index) => BENDS[index % BENDS.length] + 28
+
+function RoadmapItem({ item, index, isLast, position, status, current, to, onOpen }) {
+  const done = status === 'completed'
+  const learning = current || status === 'in_progress'
+  const from = nodeCenter(index)
+  const next = nodeCenter(index + 1)
+  const bow = index % 2 ? -10 : 10
+
   return (
-    <li className="relative before:absolute before:inset-y-0 before:left-[1.4375rem] before:w-0.5 before:bg-primary-100 first:before:top-1/2 last:before:bottom-1/2 only:before:hidden">
+    <li className="relative pb-3">
       <Link
         to={to}
         onClick={onOpen}
         aria-current={current ? 'page' : undefined}
+        style={{ paddingLeft: from - 20 }}
         className={clsx(
-          'relative flex min-h-12 items-center gap-3 rounded-lg px-2 py-1.5 text-sm',
-          current ? 'bg-primary-100/70 font-semibold text-primary-900' : 'text-gray-700 hover:bg-primary-50'
+          'flex min-h-14 items-start gap-3 rounded-3xl py-2 pr-3 text-sm',
+          current ? 'bg-primary-100 ring-2 ring-primary-200 ring-inset' : 'hover:bg-primary-50'
         )}
       >
         <span
           aria-hidden
           className={clsx(
-            'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold tabular-nums',
-            status === 'completed' && 'border-primary-600 bg-primary-600 text-white',
-            status === 'in_progress' && 'border-amber-500 bg-amber-50 text-amber-900',
-            !status && 'border-primary-200 bg-[#fff] text-gray-700'
+            'flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-semibold tabular-nums',
+            done && 'bg-emerald-100 text-emerald-800',
+            !done && current && 'bg-primary-600 text-white',
+            !done && !current && learning && 'bg-primary-100 text-primary-700',
+            !done && !learning && 'border-2 border-slate-300 text-gray-600'
           )}
         >
-          {status === 'completed' ? <Check className="h-4 w-4" /> : position}
+          {done ? <Check className="h-5 w-5" /> : learning ? <Play className="ml-0.5 h-4 w-4 fill-current" /> : position}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block break-words">{item.unit != null && `${item.kind}: `}{item.shortTitle}</span>
-          <span className={clsx('text-sm font-normal', status === 'in_progress' ? 'text-amber-800' : 'text-gray-500')}>
-            {STATUS_TEXT[status] || 'Chưa học'}
+          <span className={clsx('block text-xs font-semibold', done ? 'text-emerald-800' : learning ? 'text-primary-700' : 'text-gray-600')}>
+            Bài {position} · {done ? 'Đã xong' : learning ? 'Đang học' : 'Chưa học'}
+          </span>
+          <span className={clsx('block break-words text-gray-900', current && 'font-semibold')}>
+            {item.unit != null && `${item.kind}: `}{item.shortTitle}
           </span>
         </span>
       </Link>
+      {!isLast && (
+        <svg
+          aria-hidden
+          viewBox="0 0 72 100"
+          preserveAspectRatio="none"
+          className={clsx(
+            'pointer-events-none absolute top-[50px] left-0 h-[calc(100%-44px)] w-[72px] fill-none',
+            done ? 'stroke-emerald-600' : 'stroke-primary-300'
+          )}
+        >
+          <path
+            d={`M${from} 0 C${from + bow} 35 ${next + bow} 65 ${next} 100`}
+            strokeWidth="3"
+            strokeDasharray="5 6"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      )}
     </li>
   )
 }

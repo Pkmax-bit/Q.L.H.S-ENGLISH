@@ -13,7 +13,7 @@ import assignmentsService from '../../services/assignments.service'
 import submissionsService from '../../services/submissions.service'
 import AssignmentRow from './AssignmentRow'
 import LessonRoadmap from './LessonRoadmap'
-import { ActionButton, LearningProgressBar, LoadError } from './LearningUi'
+import { ActionBar, ActionButton, LearningProgressBar, LoadError } from './LearningUi'
 import { useLoad } from './useLoad'
 import {
   countCompleted, findResumeLesson, getTodoAssignments, learningUrl,
@@ -129,15 +129,15 @@ function Classroom({ course, homework, lessonId, tab, updateParams }) {
         </div>
       </header>
 
-      <nav aria-label="Nội dung khóa học" className="flex border-b border-primary-200">
+      <nav aria-label="Nội dung khóa học" className="app-card flex gap-1 rounded-full! p-1 sm:w-fit">
         {tabs.map(({ id, label, icon: Icon, count }) => (
           <Link
             key={id}
             to={learningUrl({ lop: cls.id, ...(lesson && { bai: lesson.id }), ...(id === 'bai-tap' && { tab: id }) })}
             aria-current={tab === id ? 'page' : undefined}
             className={clsx(
-              '-mb-px flex min-h-12 flex-1 items-center justify-center gap-2 border-b-2 px-5 text-sm font-semibold sm:flex-none',
-              tab === id ? 'border-primary-600 text-primary-700' : 'border-transparent text-gray-700 hover:text-primary-700'
+              'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors motion-reduce:transition-none sm:flex-none',
+              tab === id ? 'bg-primary-600 text-white' : 'text-gray-700 hover:bg-primary-50'
             )}
           >
             <Icon className="h-4 w-4" aria-hidden />
@@ -205,7 +205,7 @@ function Classroom({ course, homework, lessonId, tab, updateParams }) {
 function LessonView({
   lesson, lessons, progressMap, onSave, homework, assignments, submissionMap, lessonUrl, taskUrl, goToLesson,
 }) {
-  const headingRef = useRef(null)
+  const rootRef = useRef(null)
   const [completing, setCompleting] = useState(false)
   const index = lessons.indexOf(lesson)
   const previous = lessons[index - 1]
@@ -216,7 +216,7 @@ function LessonView({
   useEffect(() => {
     mounted.current = true
     window.scrollTo(0, 0)
-    headingRef.current?.focus({ preventScroll: true })
+    rootRef.current?.querySelector('h2')?.focus({ preventScroll: true })
     return () => { mounted.current = false }
   }, [])
 
@@ -235,60 +235,63 @@ function LessonView({
   }
 
   return (
-    <article className="app-card min-w-0 p-4 sm:p-6">
-      <p className="text-sm text-gray-500">Bài {index + 1} trong {lessons.length}</p>
-      <h2 ref={headingRef} tabIndex={-1} className="mt-1 mb-5 text-2xl font-semibold leading-snug break-words outline-none">
-        {lesson.title}
-      </h2>
+    <article ref={rootRef} className="min-w-0">
       <LessonStudyPanel
         lesson={lesson}
         progress={progressMap[lesson.id]}
         onSave={onSave}
         autoStart
-        footer={({ completed, onResultStep, complete }) => (
-          <div className="space-y-5 border-t border-primary-100 pt-5">
-            {homework.error && <LoadError message="Chưa tải được bài tập của bài này." onRetry={homework.retry} />}
-            {assignments.length > 0 && (
-              <section aria-labelledby="lesson-homework">
-                <h3 id="lesson-homework" className="text-lg font-semibold">Bài tập của bài này</h3>
-                <ul className="divide-y divide-primary-100">
-                  {assignments.map((item) => (
-                    <AssignmentRow key={item.id} assignment={item} submission={submissionMap[item.id]} taskUrl={taskUrl} />
-                  ))}
-                </ul>
-              </section>
-            )}
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-              {!completed ? (
-                <ActionButton
-                  variant={onResultStep ? 'primary' : 'outline'}
-                  disabled={completing}
-                  onClick={() => completeAndContinue(complete)}
-                  className="sm:order-last sm:ml-auto"
-                >
-                  <CheckCircle2 className="h-4 w-4" aria-hidden />
-                  {completing ? 'Đang lưu…' : afterThis ? 'Hoàn thành và học tiếp' : 'Hoàn thành bài học'}
-                </ActionButton>
-              ) : afterThis && afterThis !== next && (
-                <ActionButton to={lessonUrl(afterThis.id)} className="sm:order-last sm:ml-auto">
-                  Học bài còn lại <ArrowRight className="h-4 w-4" aria-hidden />
-                </ActionButton>
+        footer={({ completed, onResultStep, complete }) => {
+          const completeLabel = completing ? 'Đang lưu…' : afterThis ? 'Hoàn thành và học tiếp' : 'Hoàn thành bài học'
+          const completeProps = { disabled: completing, onClick: () => completeAndContinue(complete) }
+          return (
+            <>
+              {homework.error && <LoadError message="Chưa tải được bài tập của bài này." onRetry={homework.retry} />}
+              {assignments.length > 0 && (
+                <section aria-labelledby="lesson-homework" className="app-card px-5 pt-5 sm:px-6">
+                  <h3 id="lesson-homework" className="flex items-center gap-2 text-lg font-semibold">
+                    <ClipboardList className="h-5 w-5 text-primary-600" aria-hidden /> Bài tập của bài này
+                  </h3>
+                  <ul className="divide-y divide-primary-100">
+                    {assignments.map((item) => (
+                      <AssignmentRow key={item.id} assignment={item} submission={submissionMap[item.id]} taskUrl={taskUrl} />
+                    ))}
+                  </ul>
+                </section>
               )}
-              <div className="grid grid-cols-2 gap-3 sm:contents">
-                {previous ? (
-                  <ActionButton to={lessonUrl(previous.id)} variant="outline">
+              {onResultStep && (
+                <ActionBar>
+                  {!completed ? (
+                    <ActionButton {...completeProps}><CheckCircle2 className="h-5 w-5" aria-hidden /> {completeLabel}</ActionButton>
+                  ) : afterThis ? (
+                    <ActionButton to={lessonUrl(afterThis.id)}>
+                      {afterThis === next ? 'Học bài tiếp theo' : 'Học bài còn lại'} <ArrowRight className="h-5 w-5" aria-hidden />
+                    </ActionButton>
+                  ) : (
+                    <ActionButton to="/learning">Về khóa học của tôi</ActionButton>
+                  )}
+                </ActionBar>
+              )}
+              <nav aria-label="Chuyển bài" className="flex flex-wrap justify-end gap-2.5">
+                {previous && (
+                  <ActionButton to={lessonUrl(previous.id)} variant="outline" className="max-sm:flex-1">
                     <ChevronLeft className="h-4 w-4" aria-hidden /> Bài trước
                   </ActionButton>
-                ) : <span className="sm:hidden" />}
+                )}
                 {next && (
-                  <ActionButton to={lessonUrl(next.id)} variant={completed ? 'primary' : 'outline'}>
+                  <ActionButton to={lessonUrl(next.id)} variant="outline" className="max-sm:flex-1">
                     Bài tiếp <ChevronRight className="h-4 w-4" aria-hidden />
                   </ActionButton>
                 )}
-              </div>
-            </div>
-          </div>
-        )}
+                {!completed && !onResultStep && (
+                  <ActionButton variant="outline" className="max-sm:w-full sm:order-first sm:mr-auto" {...completeProps}>
+                    <CheckCircle2 className="h-4 w-4" aria-hidden /> {completeLabel}
+                  </ActionButton>
+                )}
+              </nav>
+            </>
+          )
+        }}
       />
     </article>
   )
@@ -340,10 +343,10 @@ function HomeworkTab({ homework, lessons, lessonUrl, taskUrl }) {
           <h2 className="text-lg font-semibold">{title}</h2>
           {items.length === 0 && <p className="py-4 text-sm text-gray-700">{empty}</p>}
           <ul className="divide-y divide-primary-100">
-            {items.map((item) => {
+            {items.map((item, itemIndex) => {
               const linked = lessons.find((lesson) => lesson.id === item.lesson_id)
               return (
-                <AssignmentRow key={item.id} assignment={item} submission={submissionMap[item.id]} taskUrl={taskUrl}>
+                <AssignmentRow key={item.id} assignment={item} submission={submissionMap[item.id]} taskUrl={taskUrl} highlight={items === todo && itemIndex === 0}>
                   {linked && (
                     <Link to={lessonUrl(linked.id)} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-primary-700 underline underline-offset-2">
                       <BookOpen className="h-4 w-4 shrink-0" aria-hidden /> Xem bài học: {linked.title}

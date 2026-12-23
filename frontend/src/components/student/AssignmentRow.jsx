@@ -12,7 +12,7 @@ const TYPE_LABELS = {
   toeic_four_skills: 'TOEIC 4 kỹ năng',
 }
 
-export default function AssignmentRow({ assignment, submission, taskUrl, children }) {
+export default function AssignmentRow({ assignment, submission, taskUrl, highlight = false, children }) {
   const due = !submission && getDueInfo(assignment.due_date)
   const meta = [
     TYPE_LABELS[assignment.assignment_type],
@@ -51,7 +51,7 @@ export default function AssignmentRow({ assignment, submission, taskUrl, childre
           )}
         </ActionButton>
       ) : (
-        <ActionButton to={taskUrl({ lam: assignment.id })} variant="outline" aria-label={`Làm bài: ${assignment.title}`}>
+        <ActionButton to={taskUrl({ lam: assignment.id })} variant={highlight ? 'primary' : 'outline'} aria-label={`Làm bài: ${assignment.title}`}>
           <PencilLine className="h-4 w-4" aria-hidden /> Làm bài
         </ActionButton>
       )}
