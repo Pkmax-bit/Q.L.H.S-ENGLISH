@@ -217,10 +217,12 @@ const getOverview = async (classId, currentUser) => {
   if (lesErr) throw lesErr;
 
   // 4. Assignments with question count
-  const { data: assignments, error: assErr } = await supabase
+  let assignmentsQuery = supabase
     .from('assignments')
     .select('id, title, assignment_type, due_date, total_points, is_published, time_limit_minutes, created_at')
-    .eq('class_id', classId)
+    .eq('class_id', classId);
+  if (isStudent) assignmentsQuery = assignmentsQuery.eq('is_published', true);
+  const { data: assignments, error: assErr } = await assignmentsQuery
     .order('created_at', { ascending: false });
   if (assErr) throw assErr;
 
@@ -236,13 +238,15 @@ const getOverview = async (classId, currentUser) => {
     }
   }
 
-  // 5. Submissions/Grades for all assignments in this class
+  // 5. Submissions/Grades for all assignments in this class (học viên chỉ nhận điểm của mình)
   let grades = [];
   if (assignmentIds.length > 0) {
-    const { data: subs, error: subErr } = await supabase
+    let submissionsQuery = supabase
       .from('submissions')
       .select('id, assignment_id, student_id, status, score, submitted_at, graded_at')
       .in('assignment_id', assignmentIds);
+    if (isStudent) submissionsQuery = submissionsQuery.eq('student_id', currentUser.id);
+    const { data: subs, error: subErr } = await submissionsQuery;
     if (subErr) throw subErr;
     grades = subs || [];
   }
@@ -251,6 +255,7 @@ const getOverview = async (classId, currentUser) => {
   const studentIds = students.map(s => s.id);
   const gradeMatrix = {};
   for (const s of students) {
+    if (isStudent && s.id !== currentUser.id) continue;
     gradeMatrix[s.id] = { student: s, scores: {} };
   }
   for (const g of grades) {

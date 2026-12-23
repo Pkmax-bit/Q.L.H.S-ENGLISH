@@ -110,6 +110,24 @@ describe('assignment answers stay private', () => {
     assert.match(JSON.stringify(await open(MEMBER)), /BAI-MAU/);
   });
 
+  it('the class overview gives a student only their own scores', async () => {
+    fake.table('classes').push({ id: CLASS, name: 'Lớp A' });
+    fake.table('class_students').push({ id: uuid(51), class_id: CLASS, student_id: OUTSIDER });
+    for (const [n, student_id, score] of [[70, MEMBER, 4], [71, OUTSIDER, 9]]) {
+      fake.table('submissions').push({ id: uuid(n), assignment_id: OPEN, student_id, status: 'graded', score });
+    }
+    const overview = async (as) => (await call('GET', `/classes/${CLASS}/overview`, as)).data;
+
+    const mine = await overview(MEMBER);
+    assert.deepEqual(mine.gradeMatrix.map((row) => [row.student.id, row.scores[OPEN].score]), [[MEMBER, 4]]);
+    assert.equal(mine.stats.avg_score, '4.0');
+    assert.deepEqual(mine.assignments.map((a) => a.id), [OPEN]);
+
+    const staff = await overview(TEACHER);
+    assert.deepEqual(staff.gradeMatrix.map((row) => row.scores[OPEN].score).sort(), [4, 9]);
+    assert.equal(staff.assignments.length, 2);
+  });
+
   it('broadcasts no assignment content', async () => {
     const question = { question_text: 'x', question_type: 'essay', correct_answer: 'BAI-MAU' };
     const created = await call('POST', '/assignments', TEACHER, { title: 'Mới', class_id: CLASS, questions: [question] });
