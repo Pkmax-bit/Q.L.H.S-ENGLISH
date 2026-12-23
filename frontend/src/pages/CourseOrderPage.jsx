@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Check, Copy, KeyRound, RefreshCw } from 'lucide-react'
 import coursesService from '../services/courses.service'
 import Button from '../components/common/Button'
 import EmptyState from '../components/common/EmptyState'
 import LoadingSpinner from '../components/common/LoadingSpinner'
+import { LeafBurst } from '../components/storefront/Foliage'
 import StorefrontLayout from '../components/storefront/StorefrontLayout'
 import { LoadError, Ticket } from '../components/storefront/CourseBits'
 import { accountPath, priceLabel } from '../components/storefront/courseUtils'
@@ -154,7 +155,7 @@ function OrderSteps({ status }) {
             aria-hidden
             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
               done
-                ? 'bg-primary-600 text-white'
+                ? 'sf-pop bg-primary-600 text-white'
                 : i === current
                   ? 'border-2 border-primary-600 text-primary-700'
                   : 'border-2 border-slate-300 text-slate-600'
@@ -218,6 +219,14 @@ function OrderView({ code }) {
   const { order, error, checkedAt, token, checking, checkNow } = useOrder(code)
   const status = error?.response?.status
 
+  // Chỉ ăn mừng khi đơn đổi sang đã thanh toán ngay trước mắt khách, không lặp lại mỗi lần mở trang
+  const [celebrating, setCelebrating] = useState(false)
+  const lastStatus = useRef(null)
+  useEffect(() => {
+    if (lastStatus.current === 'pending' && order?.status === 'paid') setCelebrating(true)
+    if (order) lastStatus.current = order.status
+  }, [order])
+
   if (!token || (!order && [401, 403, 404].includes(status))) {
     return (
       <EmptyState
@@ -231,11 +240,18 @@ function OrderView({ code }) {
       />
     )
   }
-  if (!order) return error ? <LoadError error={error} onRetry={checkNow} /> : <LoadingSpinner message="Đang mở đơn…" />
+  if (!order) {
+    return (
+      <div className="min-h-svh">
+        {error ? <LoadError error={error} onRetry={checkNow} /> : <LoadingSpinner message="Đang mở đơn…" />}
+      </div>
+    )
+  }
 
   const pending = order.status === 'pending'
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-12">
+      {celebrating && <LeafBurst />}
       <div role="status">
         <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">{HEADINGS[order.status]}</h1>
       </div>
@@ -284,7 +300,7 @@ function OrderView({ code }) {
 export default function CourseOrderPage() {
   const { code } = useParams()
   return (
-    <StorefrontLayout title={`Đơn ${code}`}>
+    <StorefrontLayout calm title={`Đơn ${code}`}>
       <OrderView key={code} code={code} />
     </StorefrontLayout>
   )

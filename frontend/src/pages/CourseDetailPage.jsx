@@ -5,6 +5,7 @@ import coursesService from '../services/courses.service'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 import RichContentViewer from '../components/common/RichContentViewer'
 import CourseNotFound from '../components/storefront/CourseNotFound'
+import Foliage from '../components/storefront/Foliage'
 import LessonList from '../components/storefront/LessonList'
 import StorefrontLayout from '../components/storefront/StorefrontLayout'
 import { CourseCover, CourseFacts, CoursePrice, Ticket } from '../components/storefront/CourseBits'
@@ -46,27 +47,32 @@ function CourseDetail({ course }) {
 
   return (
     <>
-      <div className="sf-ink">
-        <div className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-6 lg:min-h-80 lg:pb-16">
-          <Link to="/khoa-hoc" className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg pr-2 hover:text-white">
+      <div className="sf-meadow relative">
+        <Foliage layers={['trees', 'branch-right', 'shrub-right', 'grass']} falling="edges" />
+        <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-6 lg:min-h-80 lg:pb-16">
+          <Link to="/khoa-hoc" className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg pr-2 font-medium text-primary-800">
             <ChevronLeft className="h-5 w-5" aria-hidden /> Tất cả khóa học
           </Link>
           <div className="mt-2 lg:max-w-[calc(100%-25rem)]">
             {(course.level || course.category) && (
               <ul className="mb-3 flex flex-wrap gap-2 text-sm font-semibold">
                 {[course.level, course.category].filter(Boolean).map((tag) => (
-                  <li key={tag} className="rounded-md bg-primary-800 px-2.5 py-1 text-primary-100">
+                  <li key={tag} className="rounded-md bg-white px-2.5 py-1 text-primary-800">
                     {tag}
                   </li>
                 ))}
               </ul>
             )}
-            <h1 className="text-3xl font-semibold leading-tight sm:text-4xl lg:text-5xl">{course.title}</h1>
-            {course.subtitle && <p className="mt-4 text-lg leading-relaxed">{course.subtitle}</p>}
+            <h1 className="sf-rise text-3xl font-bold leading-[1.22] sm:text-4xl sm:leading-[1.2] lg:text-5xl lg:leading-[1.2]">{course.title}</h1>
+            {course.subtitle && (
+              <p className="sf-rise mt-4 text-lg leading-relaxed text-slate-800" style={{ '--delay': '110ms' }}>
+                {course.subtitle}
+              </p>
+            )}
             {firstPreview && (
               <button
                 type="button"
-                className="sf-btn mt-6 border border-primary-300 text-white hover:bg-primary-800"
+                className="sf-btn sf-btn--outline mt-6"
                 onClick={() => {
                   setOpenLesson(firstPreview.id)
                   setJumpTo(firstPreview.id)
@@ -80,7 +86,7 @@ function CourseDetail({ course }) {
       </div>
 
       <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-14 sm:px-6 lg:grid-cols-[1fr_22rem] lg:gap-12">
-        <aside aria-label="Đăng ký khóa học" className="-mt-4 lg:order-2 lg:-mt-64">
+        <aside aria-label="Đăng ký khóa học" className="relative -mt-4 lg:order-2 lg:-mt-64">
           <Ticket
             className="lg:sticky lg:top-24"
             stub={
@@ -152,7 +158,9 @@ export default function CourseDetailPage() {
   return (
     <StorefrontLayout title={course?.title || 'Khóa học'}>
       {loading ? (
-        <LoadingSpinner message="Đang mở khóa học…" />
+        <div className="min-h-svh">
+          <LoadingSpinner message="Đang mở khóa học…" />
+        </div>
       ) : course ? (
         <CourseDetail key={course.slug} course={course} />
       ) : (

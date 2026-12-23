@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { email as checkEmail } from '../../utils/validators'
 import Button from '../common/Button'
+import Foliage from '../storefront/Foliage'
 import FormField from '../storefront/FormField'
 import StorefrontLayout from '../storefront/StorefrontLayout'
 import { loadErrorMessage } from '../storefront/courseUtils'
@@ -72,7 +73,8 @@ export default function LoginForm() {
 
   return (
     <StorefrontLayout title="Đăng nhập">
-      <div className="mx-auto w-full max-w-md px-4 py-10 sm:py-16">
+      <Foliage layers={['branch-right', 'shrub-left']} faint />
+      <div className="relative mx-auto w-full max-w-md px-4 py-10 sm:py-16">
         <h1 className="text-3xl font-semibold">Đăng nhập</h1>
         <p className="mt-2 text-lg">Dùng tài khoản trung tâm đã cấp để vào lớp.</p>
 

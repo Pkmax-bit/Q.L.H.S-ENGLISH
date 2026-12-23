@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigationType } from 'react-router-dom'
 import { GraduationCap, Menu, X } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { accountPath } from './courseUtils'
+import Foliage from './Foliage'
 
 const SITE_NAME = 'Q.L.H.S English'
 const NAV = [
@@ -11,13 +12,13 @@ const NAV = [
   { to: '/#hoi-dap', label: 'Hỏi đáp' },
 ]
 
-function Logo() {
+function Logo({ light = false }) {
   return (
     <Link to="/" className="flex min-h-11 items-center gap-2.5 rounded-lg">
       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600" aria-hidden>
         <GraduationCap className="h-5 w-5 text-white" />
       </span>
-      <span className="font-display whitespace-nowrap text-base font-semibold leading-none sm:text-lg text-primary-900">{SITE_NAME}</span>
+      <span className={`font-display whitespace-nowrap text-lg font-semibold leading-none sm:text-xl ${light ? 'text-white' : 'text-primary-900'}`}>{SITE_NAME}</span>
     </Link>
   )
 }
@@ -87,30 +88,38 @@ function Header() {
   )
 }
 
-function Footer() {
+function Footer({ still }) {
   return (
-    <footer className="border-t border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
-        <div>
-          <Logo />
-          <p className="mt-2 text-sm text-slate-600">
-            © {new Date().getFullYear()} {SITE_NAME}, trung tâm Anh ngữ.
-          </p>
+    <footer>
+      <div className="sf-grassline">
+        <Foliage layers={['ground-back', 'ground']} still={still} />
+      </div>
+      <div className="sf-ground">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
+          <div>
+            <Logo light />
+            <p className="mt-2 text-sm">
+              © {new Date().getFullYear()} {SITE_NAME}, trung tâm Anh ngữ.
+            </p>
+          </div>
+          <nav aria-label="Liên kết cuối trang" className="-mx-3 flex flex-wrap">
+            {NAV.map(({ to, label }) => (
+              <Link key={to} to={to} className="flex min-h-11 items-center px-3 hover:text-white">
+                {label}
+              </Link>
+            ))}
+          </nav>
         </div>
-        <nav aria-label="Liên kết cuối trang" className="-mx-3 flex flex-wrap">
-          {NAV.map(({ to, label }) => (
-            <Link key={to} to={to} className="flex min-h-11 items-center px-3 text-slate-700 hover:text-primary-700">
-              {label}
-            </Link>
-          ))}
-        </nav>
       </div>
     </footer>
   )
 }
 
-/** Khung chung của các trang công khai: tiêu đề tab, vị trí cuộn, đầu trang và cuối trang. */
-export default function StorefrontLayout({ title, children }) {
+/**
+ * Khung chung của các trang công khai: tiêu đề tab, vị trí cuộn, đầu trang và cuối trang.
+ * `calm` cho trang điền phiếu và quét QR: cây cỏ đứng yên để khách tập trung.
+ */
+export default function StorefrontLayout({ title, calm = false, children }) {
   const { pathname, hash } = useLocation()
   const navigationType = useNavigationType()
 
@@ -137,10 +146,10 @@ export default function StorefrontLayout({ title, children }) {
       </a>
       <Header />
       {/* Không dùng thẻ <main>: index.css phủ kính mờ lên mọi .bg-white và ô nhập nằm trong main */}
-      <div role="main" id="noi-dung" tabIndex={-1} className="flex-1 outline-none">
+      <div role="main" id="noi-dung" tabIndex={-1} className="sf-page-in relative flex-1 outline-none">
         {children}
       </div>
-      <Footer />
+      <Footer still={calm} />
     </div>
   )
 }

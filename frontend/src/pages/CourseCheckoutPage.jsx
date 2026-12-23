@@ -190,9 +190,11 @@ export default function CourseCheckoutPage() {
   const { data: course, loading, error, reload } = useLoad(() => coursesService.getBySlug(slug), [slug])
 
   return (
-    <StorefrontLayout title={course ? `Đăng ký ${course.title}` : 'Đăng ký khóa học'}>
+    <StorefrontLayout calm title={course ? `Đăng ký ${course.title}` : 'Đăng ký khóa học'}>
       {loading ? (
-        <LoadingSpinner message="Đang mở phiếu đăng ký…" />
+        <div className="min-h-svh">
+          <LoadingSpinner message="Đang mở phiếu đăng ký…" />
+        </div>
       ) : course ? (
         <Checkout course={course} />
       ) : (

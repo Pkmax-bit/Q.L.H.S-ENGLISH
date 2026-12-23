@@ -4,6 +4,7 @@ import { Search, SearchX } from 'lucide-react'
 import coursesService from '../services/courses.service'
 import Button from '../components/common/Button'
 import EmptyState from '../components/common/EmptyState'
+import Foliage from '../components/storefront/Foliage'
 import StorefrontLayout from '../components/storefront/StorefrontLayout'
 import { CourseGrid, CourseGridSkeleton, LoadError } from '../components/storefront/CourseBits'
 import { filterCourses, optionsOf } from '../components/storefront/courseUtils'
@@ -70,7 +71,10 @@ export default function CoursesPage() {
 
   return (
     <StorefrontLayout title="Khóa học">
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
+      <div className="sf-meadow absolute inset-x-0 top-0 h-80">
+        <Foliage layers={['trees', 'branch-corner']} falling="edges" />
+      </div>
+      <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
         <h1 className="text-4xl font-semibold">Khóa học</h1>
         <p className="mt-2 text-lg">Chọn theo trình độ, chủ đề hoặc học phí. Bấm vào khóa để xem lộ trình.</p>
 

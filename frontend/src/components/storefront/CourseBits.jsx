@@ -7,6 +7,7 @@ import { publicUploadUrl } from '../../utils/mediaUrl'
 import { formatDate } from '../../lib/bookingUtils'
 import EmptyState from '../common/EmptyState'
 import Button from '../common/Button'
+import Reveal from './Reveal'
 import { discountPercent, isSoldOut, loadErrorMessage, priceLabel } from './courseUtils'
 
 const COVER_TONES = ['bg-primary-700', 'bg-primary-800', 'bg-primary-600']
@@ -84,8 +85,10 @@ export function CourseFacts({ course, className = '' }) {
 
 export function CourseCard({ course, headingLevel: Heading = 'h2' }) {
   return (
-    <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white hover:border-primary-400">
-      <CourseCover course={course} className="aspect-[16/9]" />
+    <article className="sf-card relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white hover:border-primary-400">
+      <div className="overflow-hidden">
+        <CourseCover course={course} className="sf-cover aspect-[16/9]" />
+      </div>
       <div className="flex flex-1 flex-col p-5">
         {course.level && <p className="mb-1 text-sm font-semibold text-primary-700">{course.level}</p>}
         <Heading className="text-xl font-semibold leading-snug">
@@ -106,10 +109,10 @@ export function CourseCard({ course, headingLevel: Heading = 'h2' }) {
 export function CourseGrid({ courses, headingLevel }) {
   return (
     <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {courses.map((course) => (
-        <li key={course.id}>
+      {courses.map((course, i) => (
+        <Reveal as="li" key={course.id} delay={(i % 3) * 80}>
           <CourseCard course={course} headingLevel={headingLevel} />
-        </li>
+        </Reveal>
       ))}
     </ul>
   )

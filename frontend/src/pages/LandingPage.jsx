@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import coursesService from '../services/courses.service'
 import EmptyState from '../components/common/EmptyState'
+import Foliage from '../components/storefront/Foliage'
+import Reveal from '../components/storefront/Reveal'
 import StorefrontLayout from '../components/storefront/StorefrontLayout'
 import {
   CourseCover, CourseFacts, CourseGrid, CourseGridSkeleton, CoursePrice, LoadError, Ticket,
@@ -96,28 +98,31 @@ export default function LandingPage() {
 
   return (
     <StorefrontLayout>
-      <section className="sf-ink">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-16 lg:py-20">
+      <section className="sf-meadow relative">
+        <Foliage layers={['trees', 'branch-left', 'branch-right', 'shrub-left', 'shrub-right', 'grass']} falling />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-24 pt-12 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-16 lg:pb-32 lg:pt-20">
           <div>
-            <h1 className="text-4xl font-semibold leading-[1.15] sm:text-5xl lg:text-[3.5rem]">
+            <h1 className="sf-rise text-4xl font-bold leading-[1.22] sm:text-5xl sm:leading-[1.2] lg:text-[3.5rem] lg:leading-[1.2]">
               Học tiếng Anh từ nền tảng đến TOEIC, có giáo viên theo sát từng bài
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed">
+            <p className="sf-rise mt-5 max-w-xl text-lg leading-relaxed text-slate-800" style={{ '--delay': '110ms' }}>
               Xem trước lộ trình, học thử rồi mới quyết định. Thấy hợp thì đăng ký ngay trên trang này.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/khoa-hoc" className="sf-btn sf-btn--light">
+            <div className="sf-rise mt-8 flex flex-wrap gap-3" style={{ '--delay': '220ms' }}>
+              <Link to="/khoa-hoc" className="sf-btn sf-btn--primary">
                 Xem khóa học
               </Link>
-              <a href="#cach-dang-ky" className="sf-btn border border-primary-300 text-white hover:bg-primary-800">
+              <a href="#cach-dang-ky" className="sf-btn sf-btn--outline">
                 Cách đăng ký
               </a>
             </div>
           </div>
           {loading ? (
-            <div className="h-[28rem] rounded-2xl bg-primary-800 motion-safe:animate-pulse" aria-hidden />
+            <div className="h-[28rem] rounded-2xl bg-white/70 motion-safe:animate-pulse" aria-hidden />
           ) : (
-            <HeroTicket course={courses[0]} />
+            <div className="sf-rise">
+              <HeroTicket course={courses[0]} />
+            </div>
           )}
         </div>
       </section>
@@ -144,17 +149,20 @@ export default function LandingPage() {
         </section>
       )}
 
-      <section className="bg-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-20">
-          <img
-            src={STUDY_IMAGE}
-            alt="Nhóm học viên cùng làm bài quanh một chiếc bàn"
-            width="1000"
-            height="667"
-            loading="lazy"
-            className="aspect-[3/2] w-full rounded-2xl bg-primary-100 object-cover"
-          />
-          <div>
+      <section className="sf-band relative">
+        <Foliage layers={['edge-right']} />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-28">
+          <Reveal>
+            <img
+              src={STUDY_IMAGE}
+              alt="Nhóm học viên cùng làm bài quanh một chiếc bàn"
+              width="1000"
+              height="667"
+              loading="lazy"
+              className="aspect-[3/2] w-full rounded-2xl bg-primary-100 object-cover"
+            />
+          </Reveal>
+          <Reveal delay={120}>
             <h2 className="text-3xl font-semibold">Học ở đây khác gì tự học?</h2>
             <dl className="mt-6 space-y-6">
               {METHODS.map(({ title, text }) => (
@@ -164,7 +172,7 @@ export default function LandingPage() {
                 </div>
               ))}
             </dl>
-          </div>
+          </Reveal>
         </div>
       </section>
 
@@ -172,7 +180,7 @@ export default function LandingPage() {
         <h2 className="text-3xl font-semibold">Từ chọn khóa đến bài học đầu tiên</h2>
         <ol className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(({ title, text }, i) => (
-            <li key={title} className="flex gap-4 lg:block">
+            <Reveal as="li" key={title} delay={i * 90} className="flex gap-4 lg:block">
               <span
                 aria-hidden
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-600 font-semibold text-white"
@@ -183,13 +191,14 @@ export default function LandingPage() {
                 <h3 className="text-lg font-semibold lg:mt-4">{title}</h3>
                 <p className="mt-1 leading-relaxed">{text}</p>
               </div>
-            </li>
+            </Reveal>
           ))}
         </ol>
       </section>
 
-      <section id="hoi-dap" className="bg-white">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_2fr] lg:gap-16 lg:py-20">
+      <section id="hoi-dap" className="sf-band relative">
+        <Foliage layers={['edge-left']} />
+        <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_2fr] lg:gap-16 lg:py-28">
           <h2 className="text-3xl font-semibold">Hỏi đáp trước khi đăng ký</h2>
           <div className="divide-y divide-slate-200 border-y border-slate-200">
             {FAQS.map(({ q, a }) => (
@@ -205,13 +214,13 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="sf-ink">
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-center md:justify-between">
+      <section>
+        <Reveal className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 pb-10 pt-12 sm:px-6 md:flex-row md:items-center md:justify-between">
           <h2 className="max-w-xl text-3xl font-semibold leading-snug">Tìm một khóa vừa sức và bắt đầu từ bài đầu tiên</h2>
-          <Link to="/khoa-hoc" className="sf-btn sf-btn--light">
+          <Link to="/khoa-hoc" className="sf-btn sf-btn--primary">
             Xem khóa học
           </Link>
-        </div>
+        </Reveal>
       </section>
     </StorefrontLayout>
   )
