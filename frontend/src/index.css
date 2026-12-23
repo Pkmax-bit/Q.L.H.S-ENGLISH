@@ -68,8 +68,18 @@ body {
   letter-spacing: -0.005em;
 }
 
-h1, h2, h3, h4, h5, h6 {
+/* Màu mặc định nằm trong layer để text-white trên thẻ tối thắng được */
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    color: var(--color-text-heading);
+  }
+}
+/* Sắc xám đậm nhạt của tiêu đề vẫn theo giao diện đang chọn, như các lớp gray/stone bên dưới */
+:is(h1, h2, h3, h4, h5, h6):is(.text-gray-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-400) {
   color: var(--color-text-heading);
+}
+
+h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
   letter-spacing: 0;
 }
