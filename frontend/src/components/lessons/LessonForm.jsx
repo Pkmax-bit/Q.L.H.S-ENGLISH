@@ -92,7 +92,7 @@ function LessonEditor({ lesson, defaultClassId, onClose, onSuccess }) {
 
   const deferredForm = useDeferredValue(form)
   const previewLesson = useMemo(
-    () => ({ ...lesson, ...deferredForm, content_type: resolveContentType(deferredForm) }),
+    () => ({ ...lesson, ...deferredForm, title: deferredForm.title || 'Chưa có tiêu đề', content_type: resolveContentType(deferredForm) }),
     [lesson, deferredForm]
   )
 
@@ -402,7 +402,6 @@ function LessonEditor({ lesson, defaultClassId, onClose, onSuccess }) {
                   <span className="shrink-0 rounded-full bg-primary-50 px-2.5 py-0.5">Bài {form.order_index}</span>
                 </div>
                 <div className="space-y-4 p-4">
-                  <h4 className="break-words text-xl font-semibold">{form.title || 'Chưa có tiêu đề'}</h4>
                   <LessonStudyPanel lesson={previewLesson} />
                 </div>
               </div>
