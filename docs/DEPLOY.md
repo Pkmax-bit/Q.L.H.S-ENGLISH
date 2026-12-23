@@ -42,6 +42,11 @@ ADMIN_EMAIL=admin@yourschool.com ADMIN_PASSWORD='at-least-12-chars' npm run seed
 | `VITE_SOCKET_URL` | `https://<service>.onrender.com` |
 | `JWT_*` | generateValue hoặc secret ≥ 32 chars |
 | `NODE_ENV` | `production` |
+| `COURSE_BANK_ID` | mã ngân hàng nhận tiền bán khóa học theo VietQR (vd `VCB`, hoặc BIN 6 số) |
+| `COURSE_BANK_ACCOUNT_NO` | số tài khoản nhận tiền |
+| `COURSE_BANK_ACCOUNT_NAME` | tên chủ tài khoản |
+
+Ba biến `COURSE_BANK_*` thiếu một thì đơn mua khóa học vẫn tạo được nhưng không có mã QR. Bán khóa học cần migration `058_courses.sql`: `npm run migrate:apply -- 058_courses.sql`.
 
 3. **Lưu ý:** `VITE_*` phải có **trước** build. Nếu đổi URL sau deploy đầu, Clear build cache + Redeploy.
 4. Deploy `main` (CI xanh trước khi merge).

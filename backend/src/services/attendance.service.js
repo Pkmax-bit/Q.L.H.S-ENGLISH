@@ -193,10 +193,12 @@ const getSessionAttendance = async (sessionId, user) => {
 
   const presentStudents = students.filter((s) => s.status === 'present' || s.status === 'late').length;
 
-  const { data: lessons, error: lesErr } = await supabase
+  let lessonsQuery = supabase
     .from('lessons')
     .select('id, title, order_index, is_published')
-    .eq('class_id', session.class_id)
+    .eq('class_id', session.class_id);
+  if (user.role === 'student') lessonsQuery = lessonsQuery.eq('is_published', true);
+  const { data: lessons, error: lesErr } = await lessonsQuery
     .order('order_index', { ascending: true });
   if (lesErr) throw lesErr;
 

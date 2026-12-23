@@ -1,5 +1,6 @@
 const { supabase } = require('../config/database');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
+const { getEnrolledClassIds } = require('./classes.service');
 
 /** Số nguyên dương hoặc null — 0 / rỗng = không giới hạn */
 function normalizeMaxAttempts(raw) {
@@ -17,13 +18,27 @@ function normalizeListeningSeconds(raw, fallback) {
   return Math.min(Math.floor(n), 120);
 }
 
-const getAll = async (queryParams) => {
+/** Bỏ đáp án khỏi câu hỏi trước khi gửi cho học viên đang làm bài */
+const withoutAnswers = ({ correct_answer, options, ...question }) => ({
+  ...question,
+  options: Array.isArray(options) ? options.map(({ is_correct, ...option }) => option) : options,
+});
+
+const getAll = async (queryParams, currentUser) => {
   const { page, limit, offset, sortBy, sortOrder, search } = parsePagination(queryParams);
   const allowedSort = ['title', 'assignment_type', 'total_points', 'due_date', 'created_at'];
   const sort = allowedSort.includes(sortBy) ? sortBy : 'created_at';
   const classId = queryParams.class_id || null;
   const typeFilter = queryParams.assignment_type || null;
   const isPublished = queryParams.is_published;
+
+  // Học viên chỉ thấy bài đã publish của lớp mình tham gia
+  const enrolledClassIds = currentUser?.role === 'student'
+    ? await getEnrolledClassIds(currentUser.id)
+    : null;
+  if (enrolledClassIds?.length === 0) {
+    return { data: [], pagination: buildPaginationResponse(0, page, limit) };
+  }
 
   // Count query
   let countQuery = supabase.from('assignments').select('id', { count: 'exact', head: true });
@@ -38,6 +53,9 @@ const getAll = async (queryParams) => {
   }
   if (isPublished !== undefined) {
     countQuery = countQuery.eq('is_published', isPublished === 'true');
+  }
+  if (enrolledClassIds) {
+    countQuery = countQuery.in('class_id', enrolledClassIds).eq('is_published', true);
   }
   const { count: total, error: countError } = await countQuery;
   if (countError) throw countError;
@@ -63,6 +81,10 @@ const getAll = async (queryParams) => {
   }
   if (isPublished !== undefined) {
     dataQuery = dataQuery.eq('is_published', isPublished === 'true');
+  }
+
+  if (enrolledClassIds) {
+    dataQuery = dataQuery.in('class_id', enrolledClassIds).eq('is_published', true);
   }
 
   dataQuery = dataQuery
@@ -104,7 +126,7 @@ const getAll = async (queryParams) => {
   };
 };
 
-const getById = async (id) => {
+const getById = async (id, currentUser) => {
   const { data, error } = await supabase
     .from('assignments')
     .select(`
@@ -119,6 +141,12 @@ const getById = async (id) => {
   if (error) {
     if (error.code === 'PGRST116') return null;
     throw error;
+  }
+
+  const isStudent = currentUser?.role === 'student';
+  if (isStudent) {
+    const enrolledClassIds = await getEnrolledClassIds(currentUser.id);
+    if (!data.is_published || !enrolledClassIds.includes(data.class_id)) return null;
   }
 
   const { classes, lessons, profiles, ...rest } = data;
@@ -137,7 +165,7 @@ const getById = async (id) => {
     .order('order_index', { ascending: true });
   if (qError) throw qError;
 
-  assignment.questions = questions || [];
+  assignment.questions = isStudent ? (questions || []).map(withoutAnswers) : questions || [];
 
   return assignment;
 };

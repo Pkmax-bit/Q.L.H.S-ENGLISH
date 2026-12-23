@@ -44,6 +44,14 @@ services:
         sync: false
       - key: GOOGLE_SHEETS_SPREADSHEET_ID
         sync: false
+      # Tài khoản nhận tiền bán khóa học (VietQR). Thiếu thì đơn vẫn tạo được,
+      # chỉ không hiện mã QR và thông tin chuyển khoản.
+      - key: COURSE_BANK_ID
+        sync: false
+      - key: COURSE_BANK_ACCOUNT_NO
+        sync: false
+      - key: COURSE_BANK_ACCOUNT_NAME
+        sync: false
       # Same-origin SPA: set both to your Render public URL (no trailing slash)
       - key: VITE_API_URL
         sync: false

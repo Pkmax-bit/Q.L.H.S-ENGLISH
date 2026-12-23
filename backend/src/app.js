@@ -37,12 +37,33 @@ const messengerRoutes = require('./routes/messenger.routes');
 const socialRoutes = require('./routes/social.routes');
 const shopRoutes = require('./routes/shop.routes');
 const bookingRoutes = require('./routes/booking.routes');
+const coursesRoutes = require('./routes/courses.routes');
+const courseOrdersRoutes = require('./routes/courseOrders.routes');
+const courseAdminRoutes = require('./routes/courseAdmin.routes');
 
 const app = express();
+
+// Render đứng trước một lớp proxy: thiếu dòng này thì req.ip là IP của proxy và
+// mọi khách dùng chung một hạn mức rate limit.
+app.set('trust proxy', 1);
 
 // Security middleware
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
+  // Mặc định của helmet là no-referrer, trình phát nhúng của YouTube từ chối chạy (Error 153)
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  contentSecurityPolicy: {
+    directives: {
+      'img-src': ["'self'", 'data:', 'https:'],
+      'frame-src': [
+        "'self'",
+        'https://www.youtube.com',
+        'https://www.youtube-nocookie.com',
+        'https://drive.google.com',
+        'https://docs.google.com',
+      ],
+    },
+  },
 }));
 app.use(cors(corsOptions));
 
@@ -130,6 +151,9 @@ app.use('/api/messenger', messengerRoutes);
 app.use('/api/social', socialRoutes);
 app.use('/api/shop', shopRoutes);
 app.use('/api/booking', bookingRoutes);
+app.use('/api/courses', coursesRoutes);
+app.use('/api/course-orders', courseOrdersRoutes);
+app.use('/api/course-admin', courseAdminRoutes);
 
 // Serve frontend static files in production
 const frontendDist = path.join(__dirname, '..', '..', 'frontend', 'dist');

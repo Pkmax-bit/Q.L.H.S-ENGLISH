@@ -65,7 +65,7 @@ const errorHandler = (err, req, res, next) => {
   res.status(statusCode).json({
     success: false,
     message,
-    data: null,
+    data: statusCode === 400 && Array.isArray(err.errors) ? { errors: err.errors } : null,
   });
 };
 

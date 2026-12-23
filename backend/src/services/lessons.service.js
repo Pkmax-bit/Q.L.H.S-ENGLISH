@@ -1,7 +1,8 @@
 const { supabase } = require('../config/database');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
+const { getEnrolledClassIds } = require('./classes.service');
 
-const getAll = async (queryParams) => {
+const getAll = async (queryParams, currentUser) => {
   const parsed = parsePagination(queryParams);
   const requested = parseInt(queryParams.limit, 10);
   const limit = Number.isFinite(requested)
@@ -14,6 +15,14 @@ const getAll = async (queryParams) => {
   const classId = queryParams.class_id || null;
   const isPublished = queryParams.is_published;
   const isTemplate = queryParams.is_template;
+
+  // Học viên chỉ thấy bài đã publish của lớp mình tham gia
+  const enrolledClassIds = currentUser?.role === 'student'
+    ? await getEnrolledClassIds(currentUser.id)
+    : null;
+  if (enrolledClassIds?.length === 0) {
+    return { data: [], pagination: buildPaginationResponse(0, page, limit) };
+  }
 
   // Count query
   let countQuery = supabase.from('lessons').select('id', { count: 'exact', head: true });
@@ -28,6 +37,9 @@ const getAll = async (queryParams) => {
   }
   if (isTemplate !== undefined) {
     countQuery = countQuery.eq('is_template', isTemplate === 'true' || isTemplate === true);
+  }
+  if (enrolledClassIds) {
+    countQuery = countQuery.in('class_id', enrolledClassIds).eq('is_published', true);
   }
   const { count: total, error: countError } = await countQuery;
   if (countError) throw countError;
@@ -54,6 +66,10 @@ const getAll = async (queryParams) => {
     dataQuery = dataQuery.eq('is_template', isTemplate === 'true' || isTemplate === true);
   }
 
+  if (enrolledClassIds) {
+    dataQuery = dataQuery.in('class_id', enrolledClassIds).eq('is_published', true);
+  }
+
   dataQuery = dataQuery
     .order(sort, { ascending: sortOrder === 'ASC' })
     .range(offset, offset + limit - 1);
@@ -76,7 +92,7 @@ const getAll = async (queryParams) => {
   };
 };
 
-const getById = async (id) => {
+const getById = async (id, currentUser) => {
   const { data, error } = await supabase
     .from('lessons')
     .select(`
@@ -90,6 +106,11 @@ const getById = async (id) => {
   if (error) {
     if (error.code === 'PGRST116') return null;
     throw error;
+  }
+
+  if (currentUser?.role === 'student') {
+    const enrolledClassIds = await getEnrolledClassIds(currentUser.id);
+    if (!data.is_published || !enrolledClassIds.includes(data.class_id)) return null;
   }
 
   const { classes, profiles, ...rest } = data;

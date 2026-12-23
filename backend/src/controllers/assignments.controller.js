@@ -21,7 +21,7 @@ const ALLOWED_ASSIGNMENT_TYPES = new Set([
 
 const getAll = async (req, res, next) => {
   try {
-    const result = await assignmentsService.getAll(req.query);
+    const result = await assignmentsService.getAll(req.query, req.user);
     return response.success(res, result.data, 'Assignments retrieved', 200, result.pagination);
   } catch (error) {
     next(error);
@@ -30,7 +30,7 @@ const getAll = async (req, res, next) => {
 
 const getById = async (req, res, next) => {
   try {
-    const assignment = await assignmentsService.getById(req.params.id);
+    const assignment = await assignmentsService.getById(req.params.id, req.user);
     if (!assignment) {
       return response.notFound(res, 'Assignment not found');
     }
@@ -64,7 +64,8 @@ const create = async (req, res, next) => {
       assignment.questions = [];
     }
 
-    emitNotification('assignment:created', assignment);
+    // Phát tới mọi socket, kể cả khách chưa đăng nhập: không kèm câu hỏi và đáp án
+    emitNotification('assignment:created', { id: assignment.id, class_id: assignment.class_id });
     return response.created(res, assignment, 'Assignment created successfully');
   } catch (error) {
     next(error);
@@ -95,7 +96,7 @@ const update = async (req, res, next) => {
       assignment.questions = savedQuestions;
     }
 
-    emitNotification('assignment:updated', assignment);
+    emitNotification('assignment:updated', { id: assignment.id, class_id: assignment.class_id });
     return response.success(res, assignment, 'Assignment updated successfully');
   } catch (error) {
     next(error);
