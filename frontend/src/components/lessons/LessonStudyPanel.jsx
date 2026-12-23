@@ -102,7 +102,8 @@ export default function LessonStudyPanel({
     latest.current = { ...latest.current, stepId: id }
     setStepId(id)
     saveSoon()
-    stepsRef.current?.scrollIntoView({ block: 'nearest' })
+    // Điện thoại: đưa thanh bước lên đầu, nếu không nội dung bước mới bị nút dính đáy che.
+    stepsRef.current?.scrollIntoView({ block: window.innerWidth < 640 ? 'start' : 'nearest' })
   }
 
   const complete = async () => {
