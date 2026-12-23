@@ -155,7 +155,10 @@ describe('đặt mua', () => {
   });
 
   it('từ chối dữ liệu sai, khóa không bán và lớp hết chỗ', async () => {
-    assert.equal((await order({ body: customer({ phone: '12' }) })).status, 400);
+    const invalid = await order({ body: customer({ phone: '12', email: 'x' }) });
+    assert.equal(invalid.status, 400);
+    assert.deepEqual(invalid.data.errors.map((e) => e.split(' ')[0]), ['phone', 'email']);
+    assert.equal((await order({ body: customer({ phone: '+84912345678' }) })).status, 201);
     assert.equal((await order({ body: customer({ email: '%@gmail.com' }) })).status, 400);
     assert.equal((await order({ body: customer({ full_name: ' ' }) })).status, 400);
     assert.equal((await call('POST', '/api/courses/khong-co/orders', { body: customer() })).status, 404);
@@ -302,6 +305,18 @@ describe('quyền xem bài', () => {
     assert.equal((await overview(MEMBER)).data.lessons.length, 2);
     assert.equal((await overview(TEACHER)).data.lessons.length, 3);
   });
+});
+
+it('CORS cho phép header X-Order-Token', async () => {
+  const res = await fetch(`${base}/api/course-orders/track/KH1`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',')[0],
+      'Access-Control-Request-Method': 'GET',
+      'Access-Control-Request-Headers': 'x-order-token',
+    },
+  });
+  assert.match(res.headers.get('access-control-allow-headers'), /X-Order-Token/);
 });
 
 it('CSP cho ảnh https và iframe YouTube/Drive, không nới script', async () => {

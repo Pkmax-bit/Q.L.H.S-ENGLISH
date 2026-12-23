@@ -56,11 +56,13 @@ const parseCustomer = (body) => {
     email: text(body.email).toLowerCase(),
     note: text(body.note) || null,
   };
-  const fail = (message) => { throw { statusCode: 400, message }; };
-  if (!customer.full_name || customer.full_name.length > 120) fail('Vui lòng nhập họ tên (tối đa 120 ký tự)');
-  if (!isValidPhone(customer.phone)) fail('Số điện thoại không hợp lệ');
-  if (!EMAIL.test(customer.email) || customer.email.length > 254) fail('Email không hợp lệ');
-  if (customer.note?.length > 1000) fail('Ghi chú tối đa 1000 ký tự');
+  // Dạng "<trường> <lý do>" như middleware validate, để form gắn lỗi vào đúng ô
+  const errors = [];
+  if (!customer.full_name || customer.full_name.length > 120) errors.push('full_name cần nhập, tối đa 120 ký tự');
+  if (!isValidPhone(customer.phone)) errors.push('phone không hợp lệ');
+  if (!EMAIL.test(customer.email) || customer.email.length > 254) errors.push('email không hợp lệ');
+  if (customer.note?.length > 1000) errors.push('note tối đa 1000 ký tự');
+  if (errors.length) throw { statusCode: 400, message: 'Vui lòng kiểm tra lại thông tin', errors };
   return customer;
 };
 
