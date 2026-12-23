@@ -4,7 +4,7 @@ const { emitNotification } = require('../socket');
 
 const getAll = async (req, res, next) => {
   try {
-    const result = await lessonsService.getAll(req.query);
+    const result = await lessonsService.getAll(req.query, req.user);
     return response.success(res, result.data, 'Lessons retrieved', 200, result.pagination);
   } catch (error) {
     next(error);
@@ -13,7 +13,7 @@ const getAll = async (req, res, next) => {
 
 const getById = async (req, res, next) => {
   try {
-    const lesson = await lessonsService.getById(req.params.id);
+    const lesson = await lessonsService.getById(req.params.id, req.user);
     if (!lesson) {
       return response.notFound(res, 'Lesson not found');
     }
@@ -27,7 +27,8 @@ const create = async (req, res, next) => {
   try {
     const data = { ...req.body, created_by: req.user.id };
     const lesson = await lessonsService.create(data);
-    emitNotification('lesson:created', lesson);
+    // Phát tới mọi socket, kể cả khách ở trang đăng ký công khai: không kèm nội dung bài
+    emitNotification('lesson:created', { id: lesson.id, class_id: lesson.class_id });
     return response.created(res, lesson, 'Lesson created successfully');
   } catch (error) {
     next(error);
@@ -40,7 +41,7 @@ const update = async (req, res, next) => {
     if (!lesson) {
       return response.notFound(res, 'Lesson not found');
     }
-    emitNotification('lesson:updated', lesson);
+    emitNotification('lesson:updated', { id: lesson.id, class_id: lesson.class_id });
     return response.success(res, lesson, 'Lesson updated successfully');
   } catch (error) {
     next(error);

@@ -25,7 +25,8 @@ const corsOptions = {
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   // X-Booking-Token: phiên của người đăng ký lịch học ở trang công khai /dk/<slug>.
   // Thiếu header này trong whitelist thì trình duyệt chặn ngay ở bước preflight.
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Booking-Token'],
+  // X-Order-Token: khách chưa có tài khoản xem lại đơn mua khóa học.
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Booking-Token', 'X-Order-Token'],
 };
 
 module.exports = corsOptions;
