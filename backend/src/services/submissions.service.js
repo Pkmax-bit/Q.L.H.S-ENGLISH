@@ -29,6 +29,15 @@ const withElapsed = (row) => ({
   elapsed_seconds: Math.max(0, Math.floor((Date.now() - new Date(row.started_at)) / 1000)),
 });
 
+const getSavedAnswers = async (submissionId) => {
+  const { data, error } = await supabase
+    .from('submission_answers')
+    .select('question_id, answer_text, selected_option_index')
+    .eq('submission_id', submissionId);
+  if (error) throw error;
+  return data || [];
+};
+
 /**
  * Start a submission (student begins an assignment).
  * Nếu assignments.allow_retake = true, học sinh đã nộp vẫn có thể tạo lượt mới (submission mới).
@@ -68,7 +77,7 @@ const start = async (assignmentId, studentId) => {
   const inProgress = ipRows?.[0] ?? null;
 
   if (inProgress) {
-    return withElapsed(inProgress);
+    return { ...withElapsed(inProgress), saved_answers: await getSavedAnswers(inProgress.id) };
   }
 
   if (isOverdue(assignment)) {
@@ -100,6 +109,43 @@ const start = async (assignmentId, studentId) => {
 };
 
 /**
+ * Lưu các câu vừa đổi khi đang làm. Mỗi câu một dòng nên hai tab hay hai máy không ghi đè cả bài của nhau.
+ */
+const saveDraft = async (submissionId, answers, studentId) => {
+  const { data: submission, error: sErr } = await supabase
+    .from('submissions')
+    .select('id, assignment_id, status')
+    .eq('id', submissionId)
+    .eq('student_id', studentId)
+    .maybeSingle();
+  if (sErr) throw sErr;
+  if (!submission) throw { statusCode: 404, message: 'Bài làm không tồn tại' };
+  if (submission.status !== 'in_progress') throw { statusCode: 409, message: 'Bài đã được nộp rồi' };
+
+  const { data: questions, error: qErr } = await supabase
+    .from('assignment_questions').select('id').eq('assignment_id', submission.assignment_id);
+  if (qErr) throw qErr;
+
+  const byQuestion = new Map((Array.isArray(answers) ? answers : []).map((a) => [a?.question_id, a]));
+  const rows = (questions || []).filter((q) => byQuestion.has(q.id)).map((q) => {
+    const { answer_text: text, selected_option_index: index } = byQuestion.get(q.id);
+    return {
+      submission_id: submissionId,
+      question_id: q.id,
+      answer_text: typeof text === 'string' ? text : null,
+      selected_option_index: Number.isInteger(index) && index >= 0 && index < 100 ? index : null,
+      updated_at: new Date().toISOString(),
+    };
+  });
+  if (rows.length === 0) return;
+
+  const { error } = await supabase
+    .from('submission_answers')
+    .upsert(rows, { onConflict: 'submission_id,question_id' });
+  if (error) throw error;
+};
+
+/**
  * Submit answers and finalize.
  * Auto-grades multiple choice questions.
  */
@@ -122,7 +168,7 @@ const submit = async (submissionId, answers, studentId) => {
   }
 
   if (submission.status !== 'in_progress') {
-    throw { statusCode: 400, message: 'Bài đã được nộp rồi' };
+    throw { statusCode: 409, message: 'Bài đã được nộp rồi' };
   }
 
   // Get questions for this assignment
@@ -137,13 +183,21 @@ const submit = async (submissionId, answers, studentId) => {
     throw { statusCode: 500, message: 'Lỗi khi lấy câu hỏi' };
   }
 
+  // Máy này chưa có câu trả lời nào cho một câu thì lấy bản đã lưu từ tab hoặc máy khác
+  const saved = await getSavedAnswers(submissionId);
+  const answerFor = (questionId) => {
+    const sent = (answers || []).find((a) => a.question_id === questionId);
+    const blank = sent?.answer_text == null && sent?.selected_option_index == null;
+    return blank ? saved.find((a) => a.question_id === questionId) : sent;
+  };
+
   // Process answers + auto-grade MCQ
   let autoScore = 0;
   let hasEssay = false;
   const answerRows = [];
 
   for (const q of (questions || [])) {
-    const answer = (answers || []).find(a => a.question_id === q.id);
+    const answer = answerFor(q.id);
     const answerText = answer?.answer_text || null;
     const selectedIndex = answer?.selected_option_index ?? null;
 
@@ -259,7 +313,7 @@ const submit = async (submissionId, answers, studentId) => {
   }
 
   // Một yêu cầu nộp khác đã xong trước
-  if (!updated) throw { statusCode: 400, message: 'Bài đã được nộp rồi' };
+  if (!updated) throw { statusCode: 409, message: 'Bài đã được nộp rồi' };
 
   if (updated.status === 'graded') {
     try {
@@ -295,6 +349,8 @@ const getById = async (submissionId, currentUser) => {
 
   const isStudent = currentUser?.role === 'student';
   if (isStudent && data.student_id !== currentUser.id) return null;
+  // Câu trả lời kèm đáp án đúng, nên chưa nộp thì học viên chưa được xem
+  if (isStudent && data.status === 'in_progress') return null;
 
   // Get answers with questions
   const { data: answers, error: aErr } = await supabase
@@ -647,6 +703,6 @@ const getGradeBook = async (classId) => {
 };
 
 module.exports = {
-  start, submit, getById, getByStudentAndAssignment, getByAssignment,
+  start, saveDraft, submit, getById, getByStudentAndAssignment, getByAssignment,
   getByStudent, grade, getGradeBook,
 };

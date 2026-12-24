@@ -76,7 +76,42 @@ describe('scores cannot be gamed or lost', () => {
   it('only one of several simultaneous submits counts', async () => {
     const { data } = await start();
     const results = await Promise.all([submit(data.id), submit(data.id), submit(data.id)]);
-    assert.deepEqual(results.map((r) => r.status).sort(), [200, 400, 400]);
+    assert.deepEqual(results.map((r) => r.status).sort(), [200, 409, 409]);
+  });
+
+  it('answers saved on one device survive a blank submit from another', async () => {
+    const { data } = await start();
+    const save = (answers, as = STUDENT) => call('PUT', `/submissions/${data.id}/draft`, as, { answers });
+    assert.equal((await save([{ question_id: MCQ, selected_option_index: 1 }])).status, 200);
+    assert.equal((await save([
+      { question_id: MCQ, selected_option_index: 0, score: 99, is_correct: true }, { question_id: ESSAY, answer_text: 'x' }, null,
+    ])).status, 200);
+    assert.equal(fake.table('submission_answers').length, 1);
+    assert.equal(fake.table('submission_answers')[0].score, undefined);
+    assert.equal((await start()).data.saved_answers[0].selected_option_index, 0);
+    assert.equal((await call('GET', `/submissions/${data.id}`, STUDENT)).status, 404);
+
+    const done = await call('POST', `/submissions/${data.id}/submit`, STUDENT, {
+      answers: [{ question_id: MCQ, answer_text: null, selected_option_index: null }],
+    });
+    assert.equal(done.data.score, 5);
+    assert.equal((await save([{ question_id: MCQ, selected_option_index: 1 }])).status, 409);
+    assert.equal(fake.table('submission_answers')[0].selected_option_index, 0);
+  });
+
+  it('nobody can save into another student\'s work', async () => {
+    fake.table('submissions').push({ id: uuid(60), assignment_id: QUIZ, student_id: uuid(99), status: 'in_progress' });
+    const res = await call('PUT', `/submissions/${uuid(60)}/draft`, STUDENT, { answers: [{ question_id: MCQ, selected_option_index: 0 }] });
+    assert.equal(res.status, 404);
+    assert.equal(fake.table('submission_answers').length, 0);
+  });
+
+  it('a whole class behind one address can sign in, guessing one account is still blocked', async () => {
+    const login = async (email) => (await call('POST', '/auth/login', STUDENT, { email, password: 'sai' })).status;
+    for (let n = 0; n < 40; n += 1) assert.notEqual(await login(`hs${n}@mau.test`), 429);
+    const tries = [];
+    for (let n = 0; n < 11; n += 1) tries.push(await login('Dich@mau.test'));
+    assert.deepEqual([tries[9] === 429, tries[10]], [false, 429]);
   });
 
   it('work handed in after the time limit waits for the teacher', async () => {

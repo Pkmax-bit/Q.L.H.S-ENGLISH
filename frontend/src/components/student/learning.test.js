@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  findResumeLesson, getDueInfo, getResultPraise, isAnswered, getTodoAssignments, orderLessons, toProgressMap, toSubmissionMap,
+  findResumeLesson, getDueInfo, getResultPraise, isAnswered, getTodoAssignments, mergeAnswers, orderLessons, toProgressMap, toSubmissionMap,
 } from './learning.js'
 
 const lessons = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }, { id: 'c', title: 'C' }]
@@ -52,6 +52,20 @@ test('câu đã trả lời: đáp án A (0) vẫn tính, chữ trống và ch�
   assert.equal(isAnswered({ question_type: 'essay' }, { answer_text: '  ' }), false)
   assert.equal(isAnswered({ question_type: 'essay' }, { answer_text: 'Hi' }), true)
   assert.equal(isAnswered(mcq, undefined), false)
+})
+
+test('gộp câu trả lời: câu chưa lưu ở máy này thắng, còn lại theo máy chủ', () => {
+  const merged = mergeAnswers(
+    { moi: { selected_option_index: 2, pending: true }, cu: { selected_option_index: 0, flagged: true, pending: false }, banCu: { answer_text: 'x' } },
+    [{ question_id: 'moi', selected_option_index: 1 }, { question_id: 'cu', selected_option_index: 1 }, { question_id: 'mayKhac', answer_text: 'hi' }]
+  )
+  assert.equal(merged.moi.selected_option_index, 2)
+  assert.equal(merged.moi.pending, true)
+  assert.equal(merged.cu.selected_option_index, 1)
+  assert.equal(merged.cu.flagged, true)
+  assert.equal(merged.banCu.pending, true)
+  assert.equal(merged.mayKhac.answer_text, 'hi')
+  assert.deepEqual(mergeAnswers({}), {})
 })
 
 test('lời khen theo phần trăm điểm', () => {

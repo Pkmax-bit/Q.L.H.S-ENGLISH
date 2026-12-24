@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Award, CalendarDays, CheckCircle2, Clock, HelpCircle, History, PlayCircle, RotateCcw } from 'lucide-react'
 import LoadingSpinner from '../components/common/LoadingSpinner'
@@ -33,11 +34,18 @@ export default function MyAssignmentDetailPage() {
     return { assignment: assignment?.data.data, ...mine.data.data }
   }, assignmentId)
 
+  // Rời màn làm bài bằng nút Back của trình duyệt: tải lại để nút hiện "Làm tiếp"
+  const working = params.get('lam')
+  const wasWorking = useRef(working)
+  useEffect(() => {
+    if (wasWorking.current && !working) retry()
+    wasWorking.current = working
+  }, [working, retry])
+
   // Quay lại đúng mục lịch sử trước đó để nút Back sau này không mở lại bài đang làm.
   const closeTask = () => {
     if (location.key !== 'default') navigate(-1)
     else setParams({}, { replace: true })
-    retry()
   }
 
   const resultId = params.get('ketqua')
@@ -69,7 +77,7 @@ export default function MyAssignmentDetailPage() {
     )
   }
 
-  if (params.get('lam')) {
+  if (working) {
     const Exam = shouldUseTakeToeicListeningShell(assignment) ? TakeToeicListening : TakeAssignment
     return (
       <Exam
@@ -78,7 +86,6 @@ export default function MyAssignmentDetailPage() {
         // Thay mục "đang làm" trong lịch sử: Back sau khi nộp không được bắt đầu lượt làm mới.
         onComplete={(result) => {
           setParams({ ketqua: result.id }, { replace: true })
-          retry()
         }}
       />
     )
@@ -139,7 +146,7 @@ export default function MyAssignmentDetailPage() {
           <h2 className="text-lg font-semibold">Trước khi bắt đầu</h2>
           <ul className="mt-3 space-y-2.5 text-gray-700">
             {[
-              'Câu trả lời được lưu trên máy này, đổi máy khác sẽ không thấy.',
+              'Câu trả lời được tự lưu. Mất mạng vẫn làm tiếp được, có mạng lại thì tự lưu và tự nộp.',
               assignment.time_limit_minutes && 'Đồng hồ vẫn chạy khi bạn thoát ra. Hết giờ lúc đang làm, bài tự nộp. Nộp trễ thì phải chờ giáo viên xem.',
               assignment.allow_retake
                 ? stats.unlimited ? 'Bài này được làm lại nhiều lần.' : `Bài này được nộp tối đa ${stats.max_attempts} lần, bạn còn ${stats.remaining_slots} lần.`

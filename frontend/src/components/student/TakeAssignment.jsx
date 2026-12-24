@@ -30,8 +30,9 @@ import { normalizeMcqOptions } from '../../utils/assignmentHelpers'
 import { mediaFileNameFromUrl } from '../../utils/mediaUrl'
 import { normalizeMediaUrl } from '../../utils/googleDrive'
 import { ActionButton } from './LearningUi'
-import { AnswerOptions, ExamDialog, ExamScreen, ExamTopBar, PreviewNote, QuestionGrid } from './ExamUi'
+import { AnswerOptions, ConnectionNote, ExamDialog, ExamScreen, ExamTopBar, PreviewNote, QuestionGrid } from './ExamUi'
 import { isAnswered } from './learning'
+import { useExamSession } from './useExamSession'
 
 function rangeInclusive(start, end) {
   if (start > end) return []
@@ -114,14 +115,23 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
   const [assignment, setAssignment] = useState(null)
   const [submission, setSubmission] = useState(null)
   const [questions, setQuestions] = useState([])
-  const [answers, setAnswers] = useState({}) // { questionId: { answer_text, selected_option_index } }
   const [currentQ, setCurrentQ] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [timeLeft, setTimeLeft] = useState(null)
   const [error, setError] = useState(null)
   const { success, error: showError } = useContext(ToastContext)
+  const {
+    answers, updateAnswer, restore, submit, keepWorking, offline, submitState,
+  } = useExamSession({
+    questions,
+    onSubmitted: ({ alreadySubmitted, ...result }) => {
+      success(alreadySubmitted ? 'Bài này đã được nộp rồi' : '🎉 Nộp bài thành công!')
+      onComplete?.(result)
+    },
+    onError: showError,
+  })
+  const submitting = submitState === 'sending'
 
   const assignmentType = assignment?.assignment_type
   const currentQuestionLive = questions[currentQ] ?? null
@@ -205,11 +215,7 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
         if (cancelled) return
         setSubmission(subData)
 
-        const draftKey = `draft_answers_${subData.id}`
-        try {
-          const saved = localStorage.getItem(draftKey)
-          if (saved) setAnswers(JSON.parse(saved))
-        } catch {}
+        restore(subData)
 
         if (assignmentData.time_limit_minutes) {
           const remaining = assignmentData.time_limit_minutes * 60 - (subData.elapsed_seconds ?? 0)
@@ -232,27 +238,11 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
     return () => { cancelled = true }
   }, [assignmentId, isPreview, previewAssignment])
 
-  // Save answers to localStorage on change (bỏ qua trong chế độ xem trước)
-  useEffect(() => {
-    if (isPreview) return
-    if (!submission?.id || Object.keys(answers).length === 0) return
-    try {
-      localStorage.setItem(`draft_answers_${submission.id}`, JSON.stringify(answers))
-    } catch {}
-  }, [answers, submission?.id, isPreview])
-
   // Scroll to top when switching questions
   const questionRef = useRef(null)
   useEffect(() => {
     questionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [currentQ])
-
-  const updateAnswer = (questionId, field, value) => {
-    setAnswers(prev => ({
-      ...prev,
-      [questionId]: { ...(prev[questionId] || {}), [field]: value },
-    }))
-  }
 
   const answeredCount = questions.filter((q) => isAnswered(q, answers[q.id])).length
 
@@ -266,46 +256,29 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
   const handleSubmit = useCallback(async () => {
     if (!submission) return
 
-    setSubmitting(true)
-    try {
-      const answerPayload = questions.map(q => ({
-        question_id: q.id,
-        answer_text: answers[q.id]?.answer_text || null,
-        selected_option_index: answers[q.id]?.selected_option_index ?? null,
-      }))
-
-      if (isPreview) {
-        // Tự chấm trắc nghiệm cục bộ — không gọi API.
-        let mcqTotal = 0
-        let mcqCorrect = 0
-        for (const q of questions) {
-          if (q.question_type !== 'multiple_choice') continue
-          mcqTotal += 1
-          const opts = q.options || []
-          const correctIdx = opts.findIndex((o) => o?.is_correct === true)
-          const picked = answers[q.id]?.selected_option_index
-          if (correctIdx >= 0 && picked === correctIdx) mcqCorrect += 1
-        }
-        const summary = mcqTotal > 0
-          ? `Xem trước: TN đúng ${mcqCorrect}/${mcqTotal}. Tự luận chưa chấm.`
-          : 'Đã hoàn tất xem trước (bài không có câu trắc nghiệm để tự chấm).'
-        success(summary)
-        onComplete?.({ id: null, preview: true, mcq_correct: mcqCorrect, mcq_total: mcqTotal })
-        return
+    if (isPreview) {
+      // Tự chấm trắc nghiệm cục bộ — không gọi API.
+      let mcqTotal = 0
+      let mcqCorrect = 0
+      for (const q of questions) {
+        if (q.question_type !== 'multiple_choice') continue
+        mcqTotal += 1
+        const opts = q.options || []
+        const correctIdx = opts.findIndex((o) => o?.is_correct === true)
+        const picked = answers[q.id]?.selected_option_index
+        if (correctIdx >= 0 && picked === correctIdx) mcqCorrect += 1
       }
-
-      const result = await submissionsService.submit(submission.id, { answers: answerPayload })
-      const resultData = result.data?.data ?? result.data ?? result
-      try { localStorage.removeItem(`draft_answers_${submission.id}`) } catch {}
-      success('🎉 Nộp bài thành công!')
-      onComplete?.({ id: resultData.id || submission.id, ...resultData })
-    } catch (err) {
-      showError(err.response?.data?.message || 'Nộp bài thất bại')
-    } finally {
-      setSubmitting(false)
-      setShowConfirm(false)
+      const summary = mcqTotal > 0
+        ? `Xem trước: TN đúng ${mcqCorrect}/${mcqTotal}. Tự luận chưa chấm.`
+        : 'Đã hoàn tất xem trước (bài không có câu trắc nghiệm để tự chấm).'
+      success(summary)
+      onComplete?.({ id: null, preview: true, mcq_correct: mcqCorrect, mcq_total: mcqTotal })
+      return
     }
-  }, [submission, questions, answers, success, showError, onComplete, isPreview])
+
+    await submit()
+    setShowConfirm(false)
+  }, [submission, questions, answers, success, onComplete, isPreview, submit])
 
   useEffect(() => {
     handleSubmitRef.current = handleSubmit
@@ -379,6 +352,12 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
 
       <div className="mx-auto max-w-6xl px-4 pt-5 pb-28 sm:px-6 sm:pt-8 sm:pb-12">
         {isPreview && <PreviewNote />}
+        <ConnectionNote
+          offline={offline}
+          submitState={submitState}
+          onSubmit={submit}
+          onKeepWorking={timeLeft === 0 ? undefined : keepWorking}
+        />
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
           <main className="min-w-0">
             <section ref={questionRef} className="scroll-mt-24 rounded-3xl border border-primary-100 bg-white p-5 shadow-sm sm:p-8">
@@ -498,7 +477,7 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
             <h2 className="mb-3 text-lg font-semibold">Danh sách câu</h2>
             <div className="-m-2 max-h-[50vh] overflow-y-auto p-2">{grid(setCurrentQ)}</div>
             <ActionButton variant="soft" onClick={openReview} disabled={submitting} className="mt-5 w-full">Nộp bài</ActionButton>
-            {!isPreview && <p className="mt-3 text-center text-sm text-gray-700">Câu trả lời được lưu trên máy này</p>}
+            {!isPreview && <p className="mt-3 text-center text-sm text-gray-700">Câu trả lời được tự lưu</p>}
           </aside>
         </div>
       </div>

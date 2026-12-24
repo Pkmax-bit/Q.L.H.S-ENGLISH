@@ -67,6 +67,18 @@ export function learningUrl(params) {
 }
 
 /** Câu trắc nghiệm tính theo lựa chọn, câu tự luận tính theo chữ đã gõ. */
+/** Câu chưa kịp lưu trên máy này thắng bản ở máy chủ, còn lại lấy theo máy chủ. */
+export function mergeAnswers(local, saved = []) {
+  const merged = Object.fromEntries(
+    Object.entries(local).map(([id, answer]) => [id, { ...answer, pending: answer.pending !== false }])
+  )
+  for (const { question_id: id, answer_text, selected_option_index } of saved) {
+    if (local[id]?.pending) continue
+    merged[id] = { ...local[id], answer_text, selected_option_index, pending: false }
+  }
+  return merged
+}
+
 export function isAnswered(question, answer) {
   return question.question_type === 'multiple_choice'
     ? answer?.selected_option_index != null
