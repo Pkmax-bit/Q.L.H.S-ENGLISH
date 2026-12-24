@@ -57,7 +57,7 @@ const getMySubmissions = async (req, res, next) => {
 
 const grade = async (req, res, next) => {
   try {
-    const result = await submissionsService.grade(req.params.id, req.body, req.user.id);
+    const result = await submissionsService.grade(req.params.id, req.body, req.user);
     return response.success(res, result, 'Chấm điểm thành công');
   } catch (error) {
     if (error.statusCode) return response.error(res, error.message, error.statusCode);

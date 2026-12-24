@@ -43,6 +43,7 @@ export default function MyAssignmentDetailPage() {
   const resultId = params.get('ketqua')
   const canRetake = data?.stats.allow_retake && !data.stats.has_in_progress && data.stats.completed_count > 0
     && (data.stats.unlimited || data.stats.remaining_slots > 0)
+    && !getDueInfo(data.assignment?.due_date)?.overdue
   if (resultId) {
     return (
       <SubmissionResult
@@ -85,8 +86,8 @@ export default function MyAssignmentDetailPage() {
 
   const inProgress = submission?.status === 'in_progress'
   const done = submission && !inProgress
-  const canStart = !done || canRetake
   const due = !done && getDueInfo(assignment.due_date)
+  const canStart = done ? canRetake : inProgress || !due?.overdue
   const facts = [
     { icon: HelpCircle, label: 'Số câu', value: `${assignment.questions.length} câu` },
     { icon: Clock, label: 'Thời gian', value: assignment.time_limit_minutes ? `${assignment.time_limit_minutes} phút` : 'Không giới hạn' },
@@ -107,7 +108,7 @@ export default function MyAssignmentDetailPage() {
         <h1 className="mt-1 text-2xl font-semibold break-words sm:text-3xl">{assignment.title}</h1>
         {due && (due.overdue || due.soon) && (
           <p className={`mt-2 w-fit rounded-full px-3 py-1 text-sm font-semibold ${due.overdue ? 'bg-red-50 text-red-700' : 'bg-amber-100 text-amber-900'}`}>
-            {due.text}{due.overdue && ', bạn vẫn có thể làm và nộp'}
+            {due.text}{due.overdue && (inProgress ? ', bạn làm nốt và nộp nhé' : ', bạn hỏi giáo viên nếu cần làm bù')}
           </p>
         )}
       </header>
@@ -139,7 +140,7 @@ export default function MyAssignmentDetailPage() {
           <ul className="mt-3 space-y-2.5 text-gray-700">
             {[
               'Câu trả lời được lưu trên máy này, đổi máy khác sẽ không thấy.',
-              assignment.time_limit_minutes && 'Đồng hồ vẫn chạy khi bạn thoát ra. Hết giờ lúc đang làm, bài tự nộp.',
+              assignment.time_limit_minutes && 'Đồng hồ vẫn chạy khi bạn thoát ra. Hết giờ lúc đang làm, bài tự nộp. Nộp trễ thì phải chờ giáo viên xem.',
               assignment.allow_retake
                 ? stats.unlimited ? 'Bài này được làm lại nhiều lần.' : `Bài này được nộp tối đa ${stats.max_attempts} lần, bạn còn ${stats.remaining_slots} lần.`
                 : 'Bài này chỉ nộp được một lần, kiểm tra kỹ trước khi nộp nhé.',

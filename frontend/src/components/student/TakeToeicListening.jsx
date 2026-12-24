@@ -119,9 +119,8 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
           if (saved) setAnswers(JSON.parse(saved))
         } catch {}
 
-        if (subData.started_at && assignmentData.time_limit_minutes) {
-          const elapsed = Math.floor((Date.now() - new Date(subData.started_at).getTime()) / 1000)
-          const remaining = assignmentData.time_limit_minutes * 60 - elapsed
+        if (assignmentData.time_limit_minutes) {
+          const remaining = assignmentData.time_limit_minutes * 60 - (subData.elapsed_seconds ?? 0)
           setTimeLeft(Math.max(0, remaining))
         }
       } catch (err) {
@@ -218,14 +217,18 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
     if (timeLeft === null || timeLeft <= 0) return
     // Tạm dừng đồng hồ tổng trong 10s chuẩn bị (không phụ thuộc cột listening_exam_mode trong DB)
     if (listeningPrepRemaining !== null && listeningPrepRemaining > 0) return
+    // Tab ẩn hoặc máy khoá làm interval chạy thưa, nên trừ theo thời gian thật
+    let last = Date.now()
     const interval = setInterval(() => {
+      const passed = Math.round((Date.now() - last) / 1000)
+      last += passed * 1000
       setTimeLeft((prev) => {
-        if (prev <= 1) {
+        if (prev <= passed) {
           clearInterval(interval)
           void handleSubmitRef.current?.()
           return 0
         }
-        return prev - 1
+        return prev - passed
       })
     }, 1000)
     return () => clearInterval(interval)

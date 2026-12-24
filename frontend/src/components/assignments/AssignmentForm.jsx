@@ -281,6 +281,7 @@ export default function AssignmentForm({ isOpen, onClose, assignment, onSuccess,
     try {
       // Map QuestionBuilder format → backend format
       const mappedQuestions = (form.questions || []).map((q, idx) => ({
+        id: q.id,
         question_text: q.question_text || q.text || '',
         question_type: q.question_type || 'essay',
         options: q.options || [],

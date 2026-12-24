@@ -33,6 +33,9 @@ test('hạn nộp tính theo ngày trên lịch', () => {
   assert.equal(getDueInfo(new Date(2026, 0, 10, 23), now).text, 'Hết hạn hôm nay')
   assert.equal(getDueInfo(new Date(2026, 0, 11, 1), now).text, 'Hết hạn ngày mai')
   assert.equal(getDueInfo(new Date(2026, 0, 18, 1), now).soon, false)
+  const dateOnly = '2026-01-10T00:00:00+00:00'
+  assert.equal(getDueInfo(dateOnly, new Date('2026-01-10T23:59:00+07:00')).overdue, false)
+  assert.equal(getDueInfo(dateOnly, new Date('2026-01-11T00:00:00+07:00')).overdue, true)
 })
 
 test('bài cần làm bỏ bài đã nộp và xếp theo hạn; bài nộp giữ lần mới nhất', () => {

@@ -129,6 +129,7 @@ export default function SubmissionManager() {
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${statusCfg.color}`}>
                         <StatusIcon className="h-3 w-3" /> {statusCfg.label}
                       </span>
+                      {sub.is_late && <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Nộp trễ</span>}
                     </div>
                     <div className="flex items-center gap-4 mt-1 text-xs text-gray-500">
                       <span>📧 {sub.student_email || '—'}</span>
@@ -252,6 +253,12 @@ function GradingModal({ submissionId, onClose, onGraded }) {
             </span>
           )}
         </div>
+
+        {submission.is_late && (
+          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            Bài nộp trễ.{!isAlreadyGraded && ' Điểm chỉ được tính khi bạn bấm Lưu điểm.'}
+          </p>
+        )}
 
         {/* Each answer */}
         {answers.map((answer, idx) => {

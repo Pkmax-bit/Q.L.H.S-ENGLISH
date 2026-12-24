@@ -27,6 +27,7 @@ const like = (pattern) => new RegExp(
 );
 const OPS = {
   eq: (a, b) => a === b,
+  neq: (a, b) => a !== b,
   is: (a, b) => (b === 'null' ? a == null : a === b),
   lt: (a, b) => a != null && a < b,
   ilike: (a, b) => like(b).test(a ?? ''),
@@ -44,8 +45,9 @@ const install = () => {
 
     insert(values) { this.op = 'insert'; this.values = values; return this; }
 
-    // shortcut: không gộp dòng trùng khoá, đủ cho test chỉ ghi một lần
-    upsert(values) { return this.insert(values); }
+    upsert(values, { onConflict = 'id' } = {}) {
+      this.op = 'insert'; this.values = values; this.conflict = onConflict.split(','); return this;
+    }
 
     update(values) { this.op = 'update'; this.values = values; return this; }
 
@@ -80,6 +82,9 @@ const install = () => {
       for (const [, alias] of (this.columns || '').matchAll(/(\w+):\w+\(/g)) {
         out[alias] = table(EMBED_TABLES[alias]).find((r) => r.id === row[`${alias}_id`]) || null;
       }
+      if (/(^|,)\s*assignments\(/.test(this.columns || '')) {
+        out.assignments = table('assignments').find((r) => r.id === row.assignment_id) || null;
+      }
       return out;
     }
 
@@ -95,11 +100,16 @@ const install = () => {
       const rows = table(this.name);
       let hit;
       if (this.op === 'insert') {
-        hit = [].concat(this.values).map((v) => ({
+        const old = (v) => this.conflict && rows.find((r) => this.conflict.every((c) => r[c] === v[c]));
+        const values = [].concat(this.values);
+        const merged = values.filter(old).map((v) => Object.assign(old(v), v));
+        const fresh = values.filter((v) => !merged.some((r) => this.conflict.every((c) => r[c] === v[c])));
+        hit = fresh.map((v) => ({
           id: crypto.randomUUID(), created_at: new Date().toISOString(), ...DEFAULTS[this.name]?.(), ...v,
         }));
         if (hit.some((r) => this.violates(r))) return { data: null, error: { code: '23505', message: 'duplicate' } };
         rows.push(...hit);
+        hit = [...merged, ...hit];
       } else {
         hit = rows.filter((r) => this.filters.every((f) => f(r)));
         if (this.op === 'update') {
@@ -128,7 +138,7 @@ const install = () => {
       return new Promise((r) => { setImmediate(r); }).then(() => this.run()).then(resolve, reject);
     }
   }
-  for (const op of ['eq', 'ilike']) {
+  for (const op of ['eq', 'neq', 'ilike']) {
     Query.prototype[op] = function filter(col, value) {
       this.filters.push((r) => OPS[op](r[col], value));
       return this;

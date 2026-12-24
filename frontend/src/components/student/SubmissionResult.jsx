@@ -89,7 +89,7 @@ export default function SubmissionResult({ submissionId, onBack, onRetake }) {
         ) : (
           <div className="my-6 rounded-2xl bg-amber-50 px-4 py-5 text-amber-900">
             <Clock className="mx-auto h-8 w-8" aria-hidden />
-            <p className="mt-2 text-lg font-semibold">Đã nộp, đang chờ giáo viên chấm</p>
+            <p className="mt-2 text-lg font-semibold">{submission.is_late ? 'Bạn nộp trễ, đang chờ giáo viên xem' : 'Đã nộp, đang chờ giáo viên chấm'}</p>
             {submission.auto_score > 0 && <p className="mt-1">Phần trắc nghiệm được {submission.auto_score} điểm.</p>}
           </div>
         )}
