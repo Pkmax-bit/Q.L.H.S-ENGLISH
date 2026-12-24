@@ -319,9 +319,10 @@ it('CORS cho phép header X-Order-Token', async () => {
   assert.match(res.headers.get('access-control-allow-headers'), /X-Order-Token/);
 });
 
-it('CSP cho ảnh https và iframe YouTube/Drive, không nới script', async () => {
+it('CSP cho ảnh, âm thanh https/blob và iframe YouTube/Drive, không nới script', async () => {
   const csp = (await call('GET', '/api/courses')).headers.get('content-security-policy');
-  assert.match(csp, /img-src 'self' data: https:;/);
+  assert.match(csp, /img-src 'self' data: blob: https:;/);
+  assert.match(csp, /media-src 'self' blob: https:;/);
   assert.match(csp, /frame-src 'self' https:\/\/www\.youtube\.com[^;]*https:\/\/drive\.google\.com/);
   assert.match(csp, /script-src 'self';/);
 });

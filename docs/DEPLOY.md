@@ -1,5 +1,7 @@
 # Deploy production checklist
 
+Đợt phát hành giao diện mới và bán khóa học: làm theo [PHAT_HANH_KHOA_HOC.md](PHAT_HANH_KHOA_HOC.md).
+
 Thực hiện theo thứ tự. Chi tiết env: [README.md](../README.md).
 
 ## 1. Supabase production

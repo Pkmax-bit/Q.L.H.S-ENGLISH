@@ -54,7 +54,9 @@ app.use(helmet({
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   contentSecurityPolicy: {
     directives: {
-      'img-src': ["'self'", 'data:', 'https:'],
+      // blob: là ảnh xem trước và bản ghi âm vừa thu, chưa tải lên
+      'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+      'media-src': ["'self'", 'blob:', 'https:'],
       'frame-src': [
         "'self'",
         'https://www.youtube.com',
