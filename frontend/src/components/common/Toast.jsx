@@ -30,7 +30,7 @@ export default function Toast() {
   if (toasts.length === 0) return null
 
   return (
-    <div className="fixed top-4 right-4 z-[100] space-y-2 max-w-sm w-full">
+    <div className="fixed top-4 right-4 z-[190] space-y-2 max-w-sm w-full">
       {toasts.map((toast) => {
         const Icon = icons[toast.type] || icons.info
         return (

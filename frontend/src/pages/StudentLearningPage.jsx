@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import StudentClassGrid from '../components/student/StudentClassGrid'
 import StudentClassroom from '../components/student/StudentClassroom'
-import TakeAssignment from '../components/student/TakeAssignment'
+import AssignmentExam from '../components/student/AssignmentExam'
 import SubmissionResult from '../components/student/SubmissionResult'
 
 /**
@@ -34,7 +34,7 @@ export default function StudentLearningPage() {
   const assignmentId = params.get('lam')
   if (assignmentId) {
     return (
-      <TakeAssignment
+      <AssignmentExam
         key={assignmentId}
         assignmentId={assignmentId}
         onBack={closeTask}

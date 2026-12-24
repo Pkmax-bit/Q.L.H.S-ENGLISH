@@ -3,7 +3,7 @@ import { formatDate } from '../../utils/formatDate'
 import { ActionButton } from './LearningUi'
 import { getDueInfo } from './learning'
 
-const TYPE_LABELS = {
+export const TYPE_LABELS = {
   multiple_choice: 'Trắc nghiệm',
   essay: 'Tự luận',
   mixed: 'Kết hợp',
@@ -12,9 +12,12 @@ const TYPE_LABELS = {
   toeic_four_skills: 'TOEIC 4 kỹ năng',
 }
 
-export default function AssignmentRow({ assignment, submission, taskUrl, highlight = false, children }) {
+export default function AssignmentRow({ assignment, submission, taskUrl, highlight = false, showClass = false, children }) {
   const due = !submission && getDueInfo(assignment.due_date)
+  // Mô tả soạn bằng trình soạn thảo nên là HTML; ở đây chỉ cần chữ
+  const description = new DOMParser().parseFromString(assignment.description || '', 'text/html').body.textContent.trim()
   const meta = [
+    showClass && assignment.class_name,
     TYPE_LABELS[assignment.assignment_type],
     assignment.question_count > 0 && `${assignment.question_count} câu`,
     assignment.time_limit_minutes && `${assignment.time_limit_minutes} phút`,
@@ -35,7 +38,7 @@ export default function AssignmentRow({ assignment, submission, taskUrl, highlig
             {due.text} ({formatDate(assignment.due_date)})
           </p>
         )}
-        {assignment.description && <p className="mt-1 line-clamp-2 text-sm text-gray-700">{assignment.description}</p>}
+        {description && <p className="mt-1 line-clamp-2 text-sm text-gray-700">{description}</p>}
         {children}
       </div>
       {submission ? (

@@ -59,3 +59,16 @@ export function getTodoAssignments(assignments, submissionMap) {
 export function learningUrl(params) {
   return `/learning?${new URLSearchParams(params)}`
 }
+
+/** Câu trắc nghiệm tính theo lựa chọn, câu tự luận tính theo chữ đã gõ. */
+export function isAnswered(question, answer) {
+  return question.question_type === 'multiple_choice'
+    ? answer?.selected_option_index != null
+    : !!answer?.answer_text?.trim()
+}
+
+const RESULT_PRAISE = [[90, 'Xuất sắc!'], [75, 'Làm tốt lắm!'], [50, 'Khá ổn, cố thêm chút nữa nhé!']]
+
+export function getResultPraise(percent) {
+  return RESULT_PRAISE.find(([min]) => percent >= min)?.[1] ?? 'Xem lại câu sai rồi thử lại nhé!'
+}

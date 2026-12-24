@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  findResumeLesson, getDueInfo, getTodoAssignments, orderLessons, toProgressMap, toSubmissionMap,
+  findResumeLesson, getDueInfo, getResultPraise, isAnswered, getTodoAssignments, orderLessons, toProgressMap, toSubmissionMap,
 } from './learning.js'
 
 const lessons = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }, { id: 'c', title: 'C' }]
@@ -40,4 +40,17 @@ test('bài cần làm bỏ bài đã nộp và xếp theo hạn; bài nộp gi�
   assert.equal(subs[1].id, 's2')
   const todo = getTodoAssignments([{ id: 1 }, { id: 2 }, { id: 3, due_date: '2026-02-01' }, { id: 4, due_date: '2026-01-01' }], subs)
   assert.deepEqual(todo.map((a) => a.id), [4, 3, 2])
+})
+
+test('câu đã trả lời: đáp án A (0) vẫn tính, chữ trống và chỉ đánh dấu thì không', () => {
+  const mcq = { question_type: 'multiple_choice' }
+  assert.equal(isAnswered(mcq, { selected_option_index: 0 }), true)
+  assert.equal(isAnswered(mcq, { flagged: true }), false)
+  assert.equal(isAnswered({ question_type: 'essay' }, { answer_text: '  ' }), false)
+  assert.equal(isAnswered({ question_type: 'essay' }, { answer_text: 'Hi' }), true)
+  assert.equal(isAnswered(mcq, undefined), false)
+})
+
+test('lời khen theo phần trăm điểm', () => {
+  assert.deepEqual([100, 75, 50, 0].map(getResultPraise), ['Xuất sắc!', 'Làm tốt lắm!', 'Khá ổn, cố thêm chút nữa nhé!', 'Xem lại câu sai rồi thử lại nhé!'])
 })

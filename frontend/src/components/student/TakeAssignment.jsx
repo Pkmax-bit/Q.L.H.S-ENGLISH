@@ -1,11 +1,7 @@
 import { useState, useEffect, useContext, useMemo, useRef, useCallback } from 'react'
 import {
-  ArrowLeft, Clock, CheckCircle, AlertTriangle, Send,
-  ChevronLeft, ChevronRight, FileText, HelpCircle,
-  Headphones, Image as ImageIcon,
-  List, ChevronDown, ChevronUp, FlaskConical,
+  ArrowLeft, AlertTriangle, Bookmark, ChevronLeft, ChevronRight, FileText, HelpCircle, Headphones, LayoutGrid, Send,
 } from 'lucide-react'
-import Button from '../common/Button'
 import LoadingSpinner from '../common/LoadingSpinner'
 import RichContentViewer from '../common/RichContentViewer'
 import YoutubeEmbed from '../common/YoutubeEmbed'
@@ -30,8 +26,12 @@ import {
   TOEIC_SPEAKING_COUNT,
   TOEIC_WRITING_COUNT,
 } from '../../utils/toeicExamConfig'
+import { normalizeMcqOptions } from '../../utils/assignmentHelpers'
 import { mediaFileNameFromUrl } from '../../utils/mediaUrl'
 import { normalizeMediaUrl } from '../../utils/googleDrive'
+import { ActionButton } from './LearningUi'
+import { AnswerOptions, ExamDialog, ExamScreen, ExamTopBar, PreviewNote, QuestionGrid } from './ExamUi'
+import { isAnswered } from './learning'
 
 function rangeInclusive(start, end) {
   if (start > end) return []
@@ -121,8 +121,6 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
   const [showConfirm, setShowConfirm] = useState(false)
   const [timeLeft, setTimeLeft] = useState(null)
   const [error, setError] = useState(null)
-  /** Sidebar danh sách số câu — mặc định ẩn */
-  const [sidebarOpen, setSidebarOpen] = useState(false)
   const { success, error: showError } = useContext(ToastContext)
 
   const assignmentType = assignment?.assignment_type
@@ -250,21 +248,6 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
     questionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [currentQ])
 
-  const formatTimer = (seconds) => {
-    if (seconds === null) return null
-    const m = Math.floor(seconds / 60)
-    const s = seconds % 60
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  }
-
-  const timerColor = timeLeft !== null && timeLeft <= 60
-    ? 'text-red-600 bg-red-100 animate-pulse'
-    : timeLeft !== null && timeLeft <= 300
-      ? 'text-red-600 bg-red-50'
-      : timeLeft !== null && timeLeft <= 600
-        ? 'text-amber-600 bg-amber-50'
-        : 'text-gray-600 bg-gray-50'
-
   const updateAnswer = (questionId, field, value) => {
     setAnswers(prev => ({
       ...prev,
@@ -272,28 +255,17 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
     }))
   }
 
-  const answeredCount = useMemo(() => {
-    return questions.filter(q => {
-      const a = answers[q.id]
-      if (!a) return false
-      if (q.question_type === 'multiple_choice') return a.selected_option_index !== undefined && a.selected_option_index !== null
-      return a.answer_text && a.answer_text.trim().length > 0
-    }).length
-  }, [questions, answers])
+  const answeredCount = questions.filter((q) => isAnswered(q, answers[q.id])).length
 
   const questionPartGroups = useMemo(
     () => buildQuestionPartGroups(assignmentType, questions.length),
     [assignmentType, questions.length]
   )
 
-  const handleSubmitRef = useRef(async (_forced) => {})
+  const handleSubmitRef = useRef(async () => {})
 
-  const handleSubmit = useCallback(async (forced = false) => {
+  const handleSubmit = useCallback(async () => {
     if (!submission) return
-    if (!forced && answeredCount < questions.length) {
-      setShowConfirm(true)
-      return
-    }
 
     setSubmitting(true)
     try {
@@ -334,7 +306,7 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
       setSubmitting(false)
       setShowConfirm(false)
     }
-  }, [submission, questions, answers, answeredCount, success, showError, onComplete, isPreview])
+  }, [submission, questions, answers, success, showError, onComplete, isPreview])
 
   useEffect(() => {
     handleSubmitRef.current = handleSubmit
@@ -347,7 +319,7 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(interval)
-          void handleSubmitRef.current?.(true)
+          void handleSubmitRef.current?.()
           return 0
         }
         return prev - 1
@@ -358,514 +330,228 @@ export default function TakeAssignment({ assignmentId, onBack, onComplete, previ
 
   if (loading) return <LoadingSpinner message="Đang tải bài tập..." />
 
-  if (error) {
+  if (error || questions.length === 0) {
+    const Icon = error ? AlertTriangle : HelpCircle
     return (
-      <div className="max-w-2xl mx-auto text-center py-16">
-        <AlertTriangle className="h-16 w-16 text-amber-400 mx-auto mb-4" />
-        <h2 className="text-xl font-bold text-gray-900 mb-2">{error}</h2>
-        <Button variant="outline" icon={ArrowLeft} onClick={onBack} className="mt-4">
-          Quay lại
-        </Button>
+      <div className="app-card mx-auto max-w-xl px-6 py-10 text-center">
+        <Icon className="mx-auto h-12 w-12 text-amber-600" aria-hidden />
+        <h2 className="mt-3 text-xl font-semibold">{error || 'Bài tập chưa có câu hỏi'}</h2>
+        <ActionButton variant="outline" onClick={onBack} className="mt-5">
+          <ArrowLeft className="h-4 w-4" aria-hidden /> Quay lại
+        </ActionButton>
       </div>
     )
   }
 
-  if (questions.length === 0) {
-    return (
-      <div className="max-w-2xl mx-auto text-center py-16">
-        <HelpCircle className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-        <h2 className="text-xl font-bold text-gray-900 mb-2">Bài tập chưa có câu hỏi</h2>
-        <p className="text-sm text-gray-500 mb-4">Giáo viên chưa thêm câu hỏi cho bài tập này.</p>
-        <Button variant="outline" icon={ArrowLeft} onClick={onBack}>Quay lại</Button>
-      </div>
-    )
-  }
+  const question = questions[currentQ]
+  const answer = answers[question.id]
+  const total = questions.length
+  const isLast = currentQ === total - 1
+  const isMcq = question.question_type === 'multiple_choice'
+  const isImage = listeningMeta?.part === 1 || (!listeningMeta && readingMeta?.part === 7)
+  const audioUrl = sharedListeningAudioGroup
+    ? groupAudioUrl
+    : listeningMeta && listeningMeta.part <= 2 && question.youtube_url?.trim()
+  const part = listeningMeta
+    ? TOEIC_PART_RANGES.find((r) => r.part === listeningMeta.part) || listeningMeta
+    : readingMeta && (READING_PART_RANGES.find((r) => r.part === readingMeta.part) || readingMeta)
+  const mediaTitle = `${assignment?.title || 'Bài tập'}, câu ${currentQ + 1}`
+  const missing = total - answeredCount
+  const openReview = () => setShowConfirm(true)
 
-  const currentQuestion = questions[currentQ]
-  const qText = currentQuestion?.question_text || currentQuestion?.text || '(Câu hỏi)'
-
-  const questionNavButton = (idx) => {
-    const q = questions[idx]
-    if (!q) return null
-    const a = answers[q.id]
-    const isAnswered = a && (
-      q.question_type === 'multiple_choice'
-        ? a.selected_option_index !== undefined && a.selected_option_index !== null
-        : a.answer_text?.trim()
-    )
-    const isCurrent = idx === currentQ
-    return (
-      <button
-        key={q.id}
-        type="button"
-        onClick={() => setCurrentQ(idx)}
-        className={`w-8 h-8 rounded-lg text-xs font-medium transition-all ${
-          isCurrent
-            ? 'bg-blue-600 text-white shadow-md scale-110'
-            : isAnswered
-              ? 'bg-green-100 text-green-700 border border-green-300'
-              : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-        }`}
-        title={`Câu ${idx + 1}${isAnswered ? ' (đã trả lời)' : ''}`}
-      >
-        {idx + 1}
-      </button>
-    )
-  }
+  const grid = (onPick) => (
+    <QuestionGrid questions={questions} answers={answers} current={currentQ} groups={questionPartGroups} onPick={onPick} />
+  )
 
   return (
-    <div className="max-w-7xl mx-auto px-2 sm:px-4">
-      {isPreview && (
-        <div className="mb-4 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/80 px-4 py-3 flex items-start gap-3">
-          <FlaskConical className="h-5 w-5 text-amber-600 mt-0.5 flex-shrink-0" />
-          <div className="text-sm text-amber-900 leading-relaxed">
-            <strong className="font-semibold">Chế độ xem trước (giáo viên).</strong>{' '}
-            Bạn đang làm thử bài tập để kiểm tra trải nghiệm học sinh. Câu trả lời{' '}
-            <strong>không được lưu</strong>, không tính vào lượt nộp; khi "nộp" hệ thống chỉ tự chấm{' '}
-            trắc nghiệm cục bộ rồi đóng màn này.
-          </div>
-        </div>
-      )}
-      <div className="flex flex-col lg:flex-row lg:items-start gap-4 lg:gap-6">
-        {/* Cột chính: đề / nội dung */}
-        <div className="flex-1 min-w-0 space-y-4 order-2 lg:order-1">
-      {listeningMeta && (
-        <div className="rounded-lg border border-amber-100 bg-amber-50/90 px-3 py-2 mb-4 text-xs text-amber-950 leading-relaxed">
-          <strong className="font-semibold text-amber-900">Phần Nghe:</strong> Đồng hồ (khi giáo viên đặt phút) đếm cho{' '}
-          <strong>toàn bộ bài</strong>, chạy liên tục khi bạn chuyển câu.{' '}
-          <strong>Không có</strong> khoảng dừng riêng sau từng file audio để điền đáp án (khác thi TOEIC trên giấy).
-        </div>
-      )}
+    <ExamScreen>
+      <ExamTopBar
+        title={assignment?.title}
+        onExit={onBack}
+        current={currentQ + 1}
+        answered={answeredCount}
+        total={total}
+        timeLeft={timeLeft}
+      />
 
-      {/* Question content */}
-      {currentQuestion && (
-        <div ref={questionRef} className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-sm font-semibold text-amber-700">
-              Câu {currentQ + 1} / {questions.length}
-            </span>
-            <div className="flex items-center gap-2 text-xs text-gray-400">
-              <span>{currentQuestion.points || 0} điểm</span>
-              <span>•</span>
-              <span>
-                {currentQuestion.question_type === 'multiple_choice'
-                  ? '🔘 Trắc nghiệm'
-                  : currentQuestion.question_type === 'toeic_speaking'
-                    ? '🎤 Speaking'
-                    : currentQuestion.question_type === 'toeic_writing'
-                      ? '✍️ Writing'
-                      : '✍️ Tự luận'}
-              </span>
-            </div>
-          </div>
-
-          {listeningMeta && (
-            <div className="rounded-lg bg-indigo-50 border border-indigo-100 px-4 py-3 mb-4">
-              <p className="text-sm font-bold text-indigo-900">
-                {TOEIC_PART_RANGES.find((r) => r.part === listeningMeta.part)?.label || listeningMeta.label}
-              </p>
-              <p className="text-xs text-indigo-700 mt-1">
-                {TOEIC_PART_RANGES.find((r) => r.part === listeningMeta.part)?.note}
-              </p>
-            </div>
-          )}
-
-          {readingMeta && (
-            <div className="rounded-lg bg-emerald-50 border border-emerald-100 px-4 py-3 mb-4">
-              <p className="text-sm font-bold text-emerald-900">
-                {READING_PART_RANGES.find((r) => r.part === readingMeta.part)?.label || readingMeta.label}
-              </p>
-              <p className="text-xs text-emerald-800 mt-1">
-                {READING_PART_RANGES.find((r) => r.part === readingMeta.part)?.note}
-              </p>
-            </div>
-          )}
-
-          {/* Listening: nhóm audio Part 3–4 */}
-          {listeningMeta && sharedListeningAudioGroup && groupAudioUrl && (
-            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 mb-4">
-              <div className="flex items-center gap-2 text-sm font-medium text-gray-800 mb-2">
-                <Headphones className="h-4 w-4 text-indigo-600" />
-                Audio đoạn
+      <div className="mx-auto max-w-6xl px-4 pt-5 pb-28 sm:px-6 sm:pt-8 sm:pb-12">
+        {isPreview && <PreviewNote />}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+          <main className="min-w-0">
+            <section ref={questionRef} className="scroll-mt-24 rounded-3xl border border-primary-100 bg-white p-5 shadow-sm sm:p-8">
+              <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+                <h2 className="rounded-full bg-primary-50 px-3 py-1 font-sans! text-sm text-primary-700!">Câu {currentQ + 1}</h2>
+                <span className="text-gray-700">{question.points || 0} điểm</span>
               </div>
-              <p className="text-xs text-gray-600 mb-2 break-all">
-                <span className="text-gray-500">Tên file / nguồn:</span>{' '}
-                <span className="font-medium text-gray-800">{mediaFileNameFromUrl(groupAudioUrl)}</span>
-              </p>
-              {isDirectAudioUrl(groupAudioUrl) ? (
-                <audio key={groupAudioUrl} controls className="w-full" preload="metadata" src={normalizeMediaUrl(groupAudioUrl, 'audio')} />
-              ) : (
-                <a href={groupAudioUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-amber-700 underline">
-                  Mở âm thanh
-                </a>
-              )}
-            </div>
-          )}
 
-          {listeningMeta?.part === 1 && currentQuestion.file_url && (
-            <div className="rounded-xl border border-gray-200 overflow-hidden bg-gray-100 mb-4">
-              <div className="flex items-center gap-2 px-3 py-2 bg-white border-b border-gray-100 text-sm text-gray-700">
-                <ImageIcon className="h-4 w-4" /> Hình ảnh (Part 1)
-              </div>
-              <p className="px-3 py-2 text-xs bg-white border-b border-gray-100 text-gray-700 break-all">
-                <span className="text-gray-500">Tên file:</span>{' '}
-                <span className="font-medium">{mediaFileNameFromUrl(currentQuestion.file_url)}</span>
-              </p>
-              <img
-                src={normalizeMediaUrl(currentQuestion.file_url, 'image')}
-                alt="Part 1"
-                className="w-full max-h-[360px] object-contain mx-auto block"
-              />
-            </div>
-          )}
-
-          {/* Listening Part 1–2 / đơn lẻ: audio câu */}
-          {listeningMeta &&
-            (listeningMeta.part === 1 || listeningMeta.part === 2) &&
-            currentQuestion.youtube_url?.trim() && (
-              <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 mb-4">
-                <div className="flex items-center gap-2 text-sm font-medium text-gray-800 mb-2">
-                  <Headphones className="h-4 w-4 text-indigo-600" />
-                  {listeningMeta.part === 2 ? 'Audio (không hiển thị đề chữ)' : 'Audio'}
+              {part && (
+                <div className="mt-4 rounded-2xl bg-primary-50 px-4 py-3">
+                  <p className="font-semibold text-primary-800">{part.label}</p>
+                  {part.note && <p className="mt-0.5 text-sm text-gray-700">{part.note}</p>}
                 </div>
-                <p className="text-xs text-gray-600 mb-2 break-all">
-                  <span className="text-gray-500">Tên file / nguồn:</span>{' '}
-                  <span className="font-medium text-gray-800">{mediaFileNameFromUrl(currentQuestion.youtube_url)}</span>
-                </p>
-                {isDirectAudioUrl(currentQuestion.youtube_url) ? (
-                  <audio controls className="w-full" preload="metadata" src={normalizeMediaUrl(currentQuestion.youtube_url, 'audio')} />
+              )}
+
+              {audioUrl && (
+                <div className="mt-4 rounded-2xl border border-primary-100 p-4">
+                  <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                    <Headphones className="h-4 w-4 text-primary-600" aria-hidden />
+                    {sharedListeningAudioGroup ? 'Nghe đoạn này' : 'Nghe câu này'}
+                  </p>
+                  {isDirectAudioUrl(audioUrl)
+                    ? <audio key={audioUrl} controls className="w-full" preload="metadata" src={normalizeMediaUrl(audioUrl, 'audio')} />
+                    : sharedListeningAudioGroup
+                      ? <a href={audioUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-700 underline">Mở âm thanh</a>
+                      : <YoutubeEmbed url={audioUrl} title={mediaTitle} />}
+                </div>
+              )}
+
+              <div className="mt-4 text-lg leading-relaxed text-gray-900 sm:text-xl">
+                {listeningMeta?.part === 2 ? (
+                  <p className="text-base text-gray-700">Nghe rồi chọn A, B hoặc C. Phần này không hiện chữ, giống đề thi thật.</p>
+                ) : question.question_text?.includes('<') ? (
+                  <RichContentViewer content={question.question_text} />
                 ) : (
-                  <YoutubeEmbed
-                    url={currentQuestion.youtube_url}
-                    title={`${assignment?.title || 'Bài tập'} — câu ${currentQ + 1}`}
+                  <p className="font-semibold break-words whitespace-pre-wrap">{question.question_text || question.text || '(Câu hỏi)'}</p>
+                )}
+              </div>
+
+              {question.file_url && (isImage ? (
+                <img
+                  src={normalizeMediaUrl(question.file_url, 'image')}
+                  alt={`Hình của câu ${currentQ + 1}`}
+                  className="mx-auto mt-4 max-h-96 w-full rounded-2xl bg-gray-50 object-contain"
+                />
+              ) : (
+                <a
+                  href={normalizeMediaUrl(question.file_url, 'file')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex min-h-11 max-w-full items-center gap-2 rounded-2xl bg-primary-50 px-4 py-2 text-sm font-semibold break-all text-primary-700 hover:bg-primary-100"
+                >
+                  <FileText className="h-4 w-4 shrink-0" aria-hidden />
+                  Xem tệp đính kèm: {mediaFileNameFromUrl(question.file_url)}
+                </a>
+              ))}
+
+              {question.youtube_url && !listeningMeta && (
+                <YoutubeEmbed url={question.youtube_url} title={mediaTitle} className="mt-4" />
+              )}
+
+              <div className="mt-6">
+                {isMcq ? (
+                  <AnswerOptions
+                    key={question.id}
+                    questionId={question.id}
+                    options={normalizeMcqOptions(question.options)}
+                    selected={answer?.selected_option_index}
+                    onSelect={(index) => updateAnswer(question.id, 'selected_option_index', index)}
+                    hideText={listeningMeta?.part === 2}
+                  />
+                ) : (
+                  <WrittenAnswer
+                    question={question}
+                    value={answer?.answer_text || ''}
+                    onChange={(text) => updateAnswer(question.id, 'answer_text', text)}
                   />
                 )}
               </div>
-            )}
+            </section>
 
-          {/* Question text */}
-          <div className="mb-6">
-            {listeningMeta?.part === 2 ? (
-              <p className="text-sm text-gray-600 italic">
-                Part 2 — Nghe và chọn A / B / C (theo đặc tả TOEIC, không hiển thị nội dung chữ trên màn hình).
-              </p>
-            ) : currentQuestion.question_text && currentQuestion.question_text.includes('<') ? (
-              <RichContentViewer content={currentQuestion.question_text} />
-            ) : (
-              <p className="text-base font-medium text-gray-900 leading-relaxed whitespace-pre-wrap">
-                {qText}
-              </p>
-            )}
-
-            {!listeningMeta && readingMeta?.part === 7 && currentQuestion.file_url && (
-              <div className="mt-4 rounded-xl border overflow-hidden bg-gray-50">
-                <p className="px-3 py-2 text-xs text-gray-700 bg-white border-b border-gray-100 break-all">
-                  <span className="text-gray-500">Tên file ảnh:</span>{' '}
-                  <span className="font-medium">{mediaFileNameFromUrl(currentQuestion.file_url)}</span>
-                </p>
-                <img
-                  src={normalizeMediaUrl(currentQuestion.file_url, 'image')}
-                  alt="Reading"
-                  className="w-full max-h-[320px] object-contain mx-auto"
-                />
-              </div>
-            )}
-
-            {/* File attachment — không phải ảnh Part 1 / Reading P7 đã hiển thị */}
-            {currentQuestion.file_url &&
-              !(listeningMeta?.part === 1) &&
-              !(readingMeta?.part === 7 && currentQuestion.file_url) && (
-              <a
-                href={normalizeMediaUrl(currentQuestion.file_url, 'file')}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex flex-col items-start gap-0.5 mt-3 text-sm text-amber-700 hover:text-amber-900 bg-amber-50 px-3 py-1.5 rounded-lg"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <FileText className="h-4 w-4" /> Xem tệp đính kèm
-                </span>
-                <span className="text-xs text-gray-600 font-normal break-all max-w-full">
-                  {mediaFileNameFromUrl(currentQuestion.file_url)}
-                </span>
-              </a>
-            )}
-
-            {/* Video / nhúng — toàn bộ Listening đã có khối audio riêng */}
-            {currentQuestion.youtube_url && !listeningMeta && (
-              <YoutubeEmbed
-                url={currentQuestion.youtube_url}
-                title={`${assignment?.title || 'Bài tập'} — câu ${currentQ + 1}`}
-                className="mt-4"
-              />
-            )}
-          </div>
-
-          {/* Answer area */}
-          {currentQuestion.question_type === 'multiple_choice' ? (
-            <div className="space-y-3">
-              <p className="text-xs text-gray-500 mb-1">Chọn đáp án đúng:</p>
-              {(currentQuestion.options || []).map((opt, optIdx) => {
-                const isSelected = answers[currentQuestion.id]?.selected_option_index === optIdx
-                const hideChoiceText = listeningMeta?.part === 2
-                return (
-                  <button
-                    key={optIdx}
-                    onClick={() => updateAnswer(currentQuestion.id, 'selected_option_index', optIdx)}
-                    className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
-                      isSelected
-                        ? 'border-blue-500 bg-amber-50 shadow-md'
-                        : 'border-gray-200 hover:border-amber-300 hover:bg-amber-50/50'
-                    }`}
-                  >
-                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 transition-colors ${
-                      isSelected ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500'
-                    }`}>
-                      {String.fromCharCode(65 + optIdx)}
-                    </div>
-                    <span className={`text-sm flex-1 ${isSelected ? 'text-amber-900 font-medium' : 'text-gray-700'}`}>
-                      {hideChoiceText
-                        ? '\u00a0'
-                        : (opt.text || `Đáp án ${String.fromCharCode(65 + optIdx)}`)}
-                    </span>
-                    {isSelected && (
-                      <CheckCircle className="h-5 w-5 text-amber-600 flex-shrink-0" />
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          ) : (
-            <div>
-              {currentQuestion.toeic_meta && (
-                <div className="mb-3 rounded-lg bg-violet-50 border border-violet-100 px-3 py-2 text-xs text-violet-900 space-y-1">
-                  {currentQuestion.question_type === 'toeic_speaking' && (
-                    <p>
-                      Chuẩn bị: <strong>{currentQuestion.toeic_meta.prep_seconds}</strong>s · Trả lời:{' '}
-                      <strong>{currentQuestion.toeic_meta.answer_seconds}</strong>s
-                      {currentQuestion.toeic_meta.shared_stimulus ? (
-                        <span className="block mt-1 text-violet-700">
-                          Dùng chung tài liệu với các câu Speaking xung quanh (theo đề).
-                        </span>
-                      ) : null}
-                    </p>
-                  )}
-                  {currentQuestion.question_type === 'toeic_writing' && (
-                    <p>
-                      Gợi ý thời gian: <strong>{currentQuestion.toeic_meta.time_minutes}</strong> phút
-                      {Array.isArray(currentQuestion.toeic_meta.keywords) &&
-                        currentQuestion.toeic_meta.keywords.length > 0 && (
-                          <span className="block mt-1">
-                            Từ khóa bắt buộc: {currentQuestion.toeic_meta.keywords.join(', ')}
-                          </span>
-                        )}
-                    </p>
-                  )}
-                </div>
-              )}
-              <p className="text-xs text-gray-500 mb-2">
-                {currentQuestion.question_type === 'toeic_speaking'
-                  ? 'Ghi âm / dán link file hoặc ghi chú (phiên bản đơn giản):'
-                  : 'Nhập câu trả lời:'}
-              </p>
-              <textarea
-                value={answers[currentQuestion.id]?.answer_text || ''}
-                onChange={(e) => updateAnswer(currentQuestion.id, 'answer_text', e.target.value)}
-                placeholder="Nhập câu trả lời của bạn tại đây..."
-                rows={currentQuestion.question_type === 'toeic_writing' ? 14 : 10}
-                className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 text-sm resize-y transition-colors"
-              />
-              <div className="flex justify-between mt-1">
-                <p className="text-xs text-gray-400">
-                  {(answers[currentQuestion.id]?.answer_text || '').length} ký tự
-                </p>
-                {answers[currentQuestion.id]?.answer_text?.trim() && (
-                  <p className="text-xs text-green-500 flex items-center gap-1">
-                    <CheckCircle className="h-3 w-3" /> Đã trả lời
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Navigation */}
-          <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-100">
-            <Button
-              variant="outline"
-              icon={ChevronLeft}
-              onClick={() => setCurrentQ(Math.max(0, currentQ - 1))}
-              disabled={currentQ === 0}
-              size="sm"
+            <button
+              type="button"
+              aria-pressed={!!answer?.flagged}
+              onClick={() => updateAnswer(question.id, 'flagged', !answer?.flagged)}
+              className={`mt-3 flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold ${
+                answer?.flagged ? 'bg-amber-100 text-amber-900' : 'text-gray-700 hover:bg-white'
+              }`}
             >
-              Câu trước
-            </Button>
+              <Bookmark className={`h-4 w-4 ${answer?.flagged ? 'fill-current' : ''}`} aria-hidden />
+              {answer?.flagged ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}
+            </button>
 
-            <span className="text-xs text-gray-400">
-              {answeredCount}/{questions.length} đã trả lời
-            </span>
-
-            {currentQ < questions.length - 1 ? (
-              <Button
-                icon={ChevronRight}
-                onClick={() => setCurrentQ(currentQ + 1)}
-                size="sm"
+            <nav
+              aria-label="Chuyển câu"
+              className="z-10 flex items-center gap-2.5 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:border-primary-100 max-lg:bg-white max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:mt-4 lg:justify-between [&>*]:min-h-12"
+            >
+              <ActionButton variant="outline" onClick={() => setCurrentQ(currentQ - 1)} disabled={currentQ === 0} className="max-sm:w-12 max-sm:px-0">
+                <ChevronLeft className="h-5 w-5" aria-hidden /> <span className="max-sm:sr-only">Câu trước</span>
+              </ActionButton>
+              <ActionButton variant="soft" onClick={openReview} aria-label={`Danh sách câu, đã trả lời ${answeredCount}/${total}`} className="lg:hidden">
+                <LayoutGrid className="h-4 w-4" aria-hidden /> {answeredCount}/{total}
+              </ActionButton>
+              <ActionButton
+                onClick={isLast ? openReview : () => setCurrentQ(currentQ + 1)}
+                disabled={submitting}
+                className="max-lg:flex-1 lg:px-8 lg:text-base"
               >
-                Câu sau
-              </Button>
-            ) : (
-              <Button
-                variant="success"
-                icon={Send}
-                onClick={() => handleSubmit(false)}
-                loading={submitting}
-                size="sm"
-              >
-                Nộp bài
-              </Button>
-            )}
-          </div>
+                {isLast
+                  ? <><Send className="h-4 w-4" aria-hidden /> Nộp bài</>
+                  : <>Câu tiếp theo <ChevronRight className="h-5 w-5" aria-hidden /></>}
+              </ActionButton>
+            </nav>
+          </main>
+
+          <aside className="sticky top-24 rounded-3xl border border-primary-100 bg-white p-5 shadow-sm max-lg:hidden">
+            <h2 className="mb-3 text-lg font-semibold">Danh sách câu</h2>
+            <div className="-m-2 max-h-[50vh] overflow-y-auto p-2">{grid(setCurrentQ)}</div>
+            <ActionButton variant="soft" onClick={openReview} disabled={submitting} className="mt-5 w-full">Nộp bài</ActionButton>
+            {!isPreview && <p className="mt-3 text-center text-sm text-gray-700">Câu trả lời được lưu trên máy này</p>}
+          </aside>
         </div>
-      )}
-
-      {/* Summary before submit */}
-      {currentQ === questions.length - 1 && answeredCount === questions.length && (
-        <div className="mt-4 bg-green-50 border border-green-200 rounded-xl p-4 text-center">
-          <CheckCircle className="h-8 w-8 text-green-500 mx-auto mb-2" />
-          <p className="text-sm font-semibold text-green-700">Bạn đã trả lời hết tất cả câu hỏi!</p>
-          <p className="text-xs text-green-600 mt-1">Nhấn "Nộp bài" khi bạn đã kiểm tra xong.</p>
-        </div>
-      )}
-
-        </div>
-
-        {/* Cột phải: thanh điều khiển + danh sách câu theo phần (mặc định ẩn) */}
-        <aside className="w-full lg:w-72 xl:w-80 flex-shrink-0 order-1 lg:order-2 lg:sticky lg:top-4 lg:self-start space-y-3 z-20">
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-3 sm:p-4">
-            <div className="flex flex-col gap-3">
-              <div className="flex items-start justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={onBack}
-                  className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 flex-shrink-0"
-                >
-                  <ArrowLeft className="h-4 w-4" /> Quay lại
-                </button>
-                {assignment && (
-                  <h2 className="text-sm font-semibold text-gray-800 text-right line-clamp-2 flex-1 min-w-0">
-                    {assignment.title}
-                  </h2>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-sm text-gray-500">
-                  <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
-                  <span>{answeredCount}/{questions.length}</span>
-                </div>
-                {timeLeft !== null && (
-                  <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-mono font-bold ${timerColor}`}>
-                    <Clock className="h-4 w-4" />
-                    {formatTimer(timeLeft)}
-                  </div>
-                )}
-              </div>
-              <Button
-                variant="success"
-                icon={Send}
-                className="w-full"
-                onClick={() => handleSubmit(false)}
-                loading={submitting}
-                size="sm"
-              >
-                Nộp bài
-              </Button>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setSidebarOpen((o) => !o)}
-            className="w-full flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
-          >
-            <span className="flex items-center gap-2">
-              <List className="h-4 w-4 text-gray-500" />
-              Danh sách câu ({questions.length})
-            </span>
-            {sidebarOpen ? <ChevronUp className="h-4 w-4 text-gray-400" /> : <ChevronDown className="h-4 w-4 text-gray-400" />}
-          </button>
-
-          {sidebarOpen && (
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-3 max-h-[min(70vh,560px)] overflow-y-auto overscroll-contain">
-              {questionPartGroups.map((group) => (
-                <div key={group.key} className="mb-4 last:mb-0">
-                  <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-2 pr-1">
-                    {group.label}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {group.indices.map((idx) => questionNavButton(idx))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </aside>
       </div>
 
-      {/* Confirm dialog */}
       {showConfirm && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
-                <AlertTriangle className="h-6 w-6 text-amber-500" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-gray-900">Xác nhận nộp bài?</h3>
-                <p className="text-sm text-gray-500 mt-0.5">
-                  Bạn đã trả lời <strong className="text-green-600">{answeredCount}</strong>/{questions.length} câu.
-                  {answeredCount < questions.length && (
-                    <span className="text-amber-600 font-medium"> Còn {questions.length - answeredCount} câu chưa trả lời.</span>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            {/* Show unanswered questions */}
-            {answeredCount < questions.length && (
-              <div className="mb-4 p-3 bg-amber-50 rounded-lg">
-                <p className="text-xs font-medium text-amber-700 mb-1">Câu chưa trả lời:</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {questions.map((q, idx) => {
-                    const a = answers[q.id]
-                    const isAnswered = a && (
-                      q.question_type === 'multiple_choice'
-                        ? a.selected_option_index !== undefined && a.selected_option_index !== null
-                        : a.answer_text?.trim()
-                    )
-                    if (isAnswered) return null
-                    return (
-                      <button
-                        key={q.id}
-                        onClick={() => { setShowConfirm(false); setCurrentQ(idx) }}
-                        className="w-7 h-7 rounded bg-amber-200 text-amber-800 text-xs font-medium hover:bg-amber-300 transition-colors"
-                      >
-                        {idx + 1}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            <div className="flex gap-3 justify-end">
-              <Button variant="outline" onClick={() => setShowConfirm(false)}>
-                Tiếp tục làm
-              </Button>
-              <Button variant="success" icon={Send} onClick={() => handleSubmit(true)} loading={submitting}>
-                Nộp bài ngay
-              </Button>
-            </div>
-          </div>
-        </div>
+        <ExamDialog
+          title="Kiểm tra trước khi nộp"
+          onClose={() => setShowConfirm(false)}
+          busy={submitting}
+          cancelLabel="Làm tiếp"
+          confirmLabel={submitting ? 'Đang nộp…' : 'Nộp bài'}
+          onConfirm={handleSubmit}
+        >
+          <p className="mb-4 text-center text-gray-700">Đã trả lời {answeredCount}/{total} câu. Bấm số câu để quay lại.</p>
+          {grid((index) => { setCurrentQ(index); setShowConfirm(false) })}
+          <p className={`mt-4 rounded-2xl px-4 py-3 text-center font-semibold ${missing ? 'bg-amber-50 text-amber-900' : 'bg-green-50 text-green-800'}`}>
+            {missing ? `Còn ${missing} câu chưa trả lời` : 'Bạn đã trả lời hết các câu'}
+          </p>
+        </ExamDialog>
       )}
+    </ExamScreen>
+  )
+}
+
+function WrittenAnswer({ question, value, onChange }) {
+  const meta = question.toeic_meta
+  const speaking = question.question_type === 'toeic_speaking'
+  const writing = question.question_type === 'toeic_writing'
+  const words = value.trim() ? value.trim().split(/\s+/).length : 0
+
+  return (
+    <div>
+      {meta && speaking && (
+        <p className="mb-3 rounded-2xl bg-primary-50 px-4 py-3 text-sm text-gray-900">
+          Chuẩn bị <strong>{meta.prep_seconds} giây</strong>, trả lời <strong>{meta.answer_seconds} giây</strong>.
+          {meta.shared_stimulus && ' Câu này dùng chung tài liệu với các câu Speaking xung quanh.'}
+        </p>
+      )}
+      {meta && writing && (
+        <p className="mb-3 rounded-2xl bg-primary-50 px-4 py-3 text-sm text-gray-900">
+          Nên làm trong <strong>{meta.time_minutes} phút</strong>.
+          {meta.keywords?.length > 0 && <> Từ bắt buộc: <strong>{[].concat(meta.keywords).join(', ')}</strong></>}
+        </p>
+      )}
+      <label className="block">
+        <span className="mb-2 block text-sm font-semibold text-primary-700">
+          {speaking ? 'Dán link bản ghi âm hoặc ghi chú câu trả lời' : 'Câu trả lời của bạn'}
+        </span>
+        <textarea
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          rows={writing ? 12 : 8}
+          className="w-full resize-y rounded-2xl border-2 border-primary-100 bg-white px-4 py-3 text-base leading-relaxed text-gray-900 focus:border-primary-600 focus:outline-none"
+        />
+      </label>
+      <p className="mt-1 text-sm tabular-nums text-gray-700">{words} từ</p>
     </div>
   )
 }
