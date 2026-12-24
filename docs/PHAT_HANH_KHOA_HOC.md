@@ -25,7 +25,7 @@ Làm trước khi đẩy mã. File chỉ thêm hai bảng mới và một chỉ 
 node backend/src/migrations/apply-one.js --status
 ```
 
-Chỉ `058_courses.sql` được phép còn dấu `[ ]`. Nếu có file khác chưa chạy, dừng lại và xem file đó trước. **Không dùng `--all` hay `--fresh`.**
+Các file còn dấu `[ ]` phải đúng là `031` đến `036` và `058_courses.sql`. Sáu file `031`–`036` thật ra đã có đủ bảng và liên kết (kiểm tra ngày 25/12/2026), chỉ chưa được ghi sổ, nên không chạy lại. Nếu có file khác chưa chạy, dừng lại và xem file đó trước. **Không dùng `--all` hay `--fresh`.**
 
 ```powershell
 node backend/src/migrations/apply-one.js 058_courses.sql
