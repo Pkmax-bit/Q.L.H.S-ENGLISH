@@ -560,7 +560,7 @@ export default function ClassAttendanceTab({ classId, readOnly = false }) {
             )}
 
             <div className="rounded-lg border border-stone-200 p-3 space-y-3">
-              <p className="text-xs font-semibold text-stone-500">Liên kết bài học & nhận xét buổi (3 loại)</p>
+              <p className="text-xs font-semibold text-stone-500">{readOnly ? 'Bài học và nhận xét buổi' : 'Liên kết bài học & nhận xét buổi (3 loại)'}</p>
               <Select
                 label="Bài học trong lớp"
                 value={sessionForm.lesson_id}
@@ -581,15 +581,17 @@ export default function ClassAttendanceTab({ classId, readOnly = false }) {
                 onChange={(v) => setSessionForm((f) => ({ ...f, review_content: v }))}
                 disabled={!canEditSheet}
               />
+              {!readOnly && (
+                <ReviewField
+                  label="2. Nhận xét học sinh"
+                  hint="Tham gia, tiến bộ, cần lưu ý"
+                  value={sessionForm.review_students}
+                  onChange={(v) => setSessionForm((f) => ({ ...f, review_students: v }))}
+                  disabled={!canEditSheet}
+                />
+              )}
               <ReviewField
-                label="2. Nhận xét học sinh"
-                hint="Tham gia, tiến bộ, cần lưu ý"
-                value={sessionForm.review_students}
-                onChange={(v) => setSessionForm((f) => ({ ...f, review_students: v }))}
-                disabled={!canEditSheet}
-              />
-              <ReviewField
-                label="3. Việc tiếp theo / bài tập"
+                label={`${readOnly ? 2 : 3}. Việc tiếp theo / bài tập`}
                 hint="Bài tập về nhà, chuẩn bị buổi sau"
                 value={sessionForm.review_followup}
                 onChange={(v) => setSessionForm((f) => ({ ...f, review_followup: v }))}
@@ -614,7 +616,9 @@ export default function ClassAttendanceTab({ classId, readOnly = false }) {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-semibold text-stone-500">
-                  Học sinh ({sheet.summary.present_students}/{sheet.summary.total_students} có mặt)
+                  {readOnly
+                    ? 'Điểm danh của bạn'
+                    : `Học sinh (${sheet.summary.present_students}/${sheet.summary.total_students} có mặt)`}
                 </p>
                 {canEditSheet && (
                   <Button size="sm" variant="ghost" icon={CheckCircle} onClick={markAllPresent}>

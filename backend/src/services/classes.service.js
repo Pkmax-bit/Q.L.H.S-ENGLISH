@@ -29,6 +29,9 @@ function normalizeEndDate(end_date) {
   return end_date ? String(end_date).slice(0, 10) : null;
 }
 
+/** Lương giáo viên không gửi cho học sinh. */
+const hideTeacherPay = ({ teacher_pay_policy: _policy, teacher_pay_amount: _amount, ...row }) => row;
+
 const getEnrolledClassIds = async (studentId) => {
   const { data, error } = await supabase
     .from('class_students')
@@ -140,12 +143,15 @@ const getAll = async (queryParams, currentUser = null) => {
   });
 
   return {
-    data: rows,
+    data: currentUser?.role === 'student' ? rows.map(hideTeacherPay) : rows,
     pagination: buildPaginationResponse(total || 0, page, limit),
   };
 };
 
-const getById = async (id) => {
+const getById = async (id, currentUser) => {
+  const isStudent = currentUser?.role === 'student';
+  if (isStudent && !(await getEnrolledClassIds(currentUser.id)).includes(id)) return null;
+
   const { data, error } = await supabase
     .from('classes')
     .select('*')
@@ -164,7 +170,7 @@ const getById = async (id) => {
     .eq('class_id', id);
   if (countError) throw countError;
 
-  const [enriched] = await enrichClassRows([data]);
+  const [enriched] = await enrichClassRows([isStudent ? hideTeacherPay(data) : data]);
   return {
     ...enriched,
     student_count: count || 0,
@@ -187,7 +193,7 @@ const getOverview = async (classId, currentUser) => {
   }
 
   const [classRow] = await enrichClassRows([classInfo]);
-  const classRest = classRow;
+  const classRest = isStudent ? hideTeacherPay(classRow) : classRow;
 
   // 2. Students
   const { data: studentsRaw, error: studErr } = await supabase
@@ -297,7 +303,7 @@ const getOverview = async (classId, currentUser) => {
       ...classRest,
       status: displayStatus,
     },
-    students,
+    students: isStudent ? students.filter((s) => s.id === currentUser.id) : students,
     lessons: lessons || [],
     assignments: (assignments || []).map(a => ({
       ...a,

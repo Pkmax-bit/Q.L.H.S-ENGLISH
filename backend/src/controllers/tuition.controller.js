@@ -5,7 +5,8 @@ const { emitNotification } = require('../socket');
 
 const getInvoices = async (req, res, next) => {
   try {
-    const result = await tuitionService.getInvoices(req.query);
+    const query = req.user.role === 'student' ? { ...req.query, student_id: req.user.id } : req.query;
+    const result = await tuitionService.getInvoices(query);
     return response.success(res, result.data, 'Invoices retrieved', 200, result.pagination);
   } catch (e) { next(e); }
 };
@@ -13,6 +14,7 @@ const getInvoices = async (req, res, next) => {
 const getInvoiceById = async (req, res, next) => {
   try {
     const inv = await tuitionService.getInvoiceById(req.params.id);
+    if (req.user.role === 'student' && inv?.student_id !== req.user.id) return response.notFound(res, 'Invoice not found');
     if (!inv) return response.notFound(res, 'Invoice not found');
     return response.success(res, inv, 'Invoice retrieved');
   } catch (e) { next(e); }

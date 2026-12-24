@@ -2,6 +2,7 @@ const { Router } = require('express');
 const ctrl = require('../controllers/tuition.controller');
 const auth = require('../middleware/auth');
 const authorize = require('../middleware/authorize');
+const ownStudent = require('../middleware/ownStudent');
 
 const router = Router();
 
@@ -21,7 +22,7 @@ router.get('/reports/students-receivables', auth, authorize('admin'), ctrl.getSt
 router.get('/reports/receivables/export', auth, authorize('admin'), ctrl.exportReceivables);
 router.get('/reports/revenue', auth, authorize('admin'), ctrl.getRevenue);
 
-router.get('/students/:studentId/ledger', auth, ctrl.getStudentLedger);
+router.get('/students/:studentId/ledger', auth, ownStudent, ctrl.getStudentLedger);
 
 router.get('/classes-summary', auth, authorize('admin'), ctrl.getClassesSummary);
 router.get('/classes/:classId/students', auth, authorize('admin'), ctrl.getClassStudents);

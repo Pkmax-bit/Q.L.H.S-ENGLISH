@@ -69,6 +69,11 @@ const getRoleClassIds = async (user) => {
   return [];
 };
 
+/** Bỏ lương giáo viên và nhận xét về từng bạn trước khi gửi buổi học cho học sinh. */
+const sessionForStudent = ({
+  teacher_pay_policy: _policy, teacher_pay_amount: _amount, review_students: _review, ...session
+}) => session;
+
 const listSessions = async (queryParams, user) => {
   const classId = queryParams.class_id || null;
   const from = queryParams.from || null;
@@ -95,7 +100,8 @@ const listSessions = async (queryParams, user) => {
   const { data, error } = await query.limit(500);
   if (error) throw error;
 
-  return enrichSessionRows(data || []);
+  const sessions = await enrichSessionRows(data || []);
+  return user?.role === 'student' ? sessions.map(sessionForStudent) : sessions;
 };
 
 const getSessionById = async (sessionId, user) => {
@@ -122,8 +128,10 @@ const getSessionById = async (sessionId, user) => {
 };
 
 const getSessionAttendance = async (sessionId, user) => {
-  const session = await getSessionById(sessionId, user);
-  if (!session) return null;
+  const isStudent = user.role === 'student';
+  const found = await getSessionById(sessionId, user);
+  if (!found) return null;
+  const session = isStudent ? sessionForStudent(found) : found;
 
   const { data: records, error } = await supabase
     .from('attendance_records')
@@ -133,11 +141,13 @@ const getSessionAttendance = async (sessionId, user) => {
 
   if (error) throw error;
 
-  const { data: enrollments, error: enrErr } = await supabase
+  let enrollmentsQuery = supabase
     .from('class_students')
     .select('student_id')
     .eq('class_id', session.class_id)
     .eq('status', 'active');
+  if (isStudent) enrollmentsQuery = enrollmentsQuery.eq('student_id', user.id);
+  const { data: enrollments, error: enrErr } = await enrollmentsQuery;
   if (enrErr) throw enrErr;
 
   const profileIds = [
@@ -186,7 +196,7 @@ const getSessionAttendance = async (sessionId, user) => {
         full_name: session.teacher_name,
         role: 'teacher',
         status: teacherRec?.status || 'absent',
-        note: teacherRec?.note || '',
+        note: isStudent ? '' : teacherRec?.note || '',
         record_id: teacherRec?.id || null,
       }
     : null;
@@ -197,7 +207,7 @@ const getSessionAttendance = async (sessionId, user) => {
     .from('lessons')
     .select('id, title, order_index, is_published')
     .eq('class_id', session.class_id);
-  if (user.role === 'student') lessonsQuery = lessonsQuery.eq('is_published', true);
+  if (isStudent) lessonsQuery = lessonsQuery.eq('is_published', true);
   const { data: lessons, error: lesErr } = await lessonsQuery
     .order('order_index', { ascending: true });
   if (lesErr) throw lesErr;
