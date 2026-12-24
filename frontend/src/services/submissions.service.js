@@ -3,7 +3,9 @@ import api from './api'
 const submissionsService = {
   // Student
   start: (data) => api.post('/submissions/start', data),
-  submit: (id, data) => api.post(`/submissions/${id}/submit`, data),
+  // Wifi treo có thể giữ yêu cầu rất lâu: hết giờ chờ thì coi như mất mạng và thử lại
+  saveDraft: (id, answers) => api.put(`/submissions/${id}/draft`, { answers }, { timeout: 10000 }),
+  submit: (id, data) => api.post(`/submissions/${id}/submit`, data, { timeout: 30000 }),
   getMy: (params) => api.get('/submissions/my', { params }),
   getMyForAssignment: (assignmentId) => api.get(`/submissions/my/${assignmentId}`),
 

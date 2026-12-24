@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Award, CalendarDays, CheckCircle2, Clock, HelpCircle, History, PlayCircle, RotateCcw } from 'lucide-react'
 import LoadingSpinner from '../components/common/LoadingSpinner'
@@ -33,16 +34,24 @@ export default function MyAssignmentDetailPage() {
     return { assignment: assignment?.data.data, ...mine.data.data }
   }, assignmentId)
 
+  // Rời màn làm bài bằng nút Back của trình duyệt: tải lại để nút hiện "Làm tiếp"
+  const working = params.get('lam')
+  const wasWorking = useRef(working)
+  useEffect(() => {
+    if (wasWorking.current && !working) retry()
+    wasWorking.current = working
+  }, [working, retry])
+
   // Quay lại đúng mục lịch sử trước đó để nút Back sau này không mở lại bài đang làm.
   const closeTask = () => {
     if (location.key !== 'default') navigate(-1)
     else setParams({}, { replace: true })
-    retry()
   }
 
   const resultId = params.get('ketqua')
   const canRetake = data?.stats.allow_retake && !data.stats.has_in_progress && data.stats.completed_count > 0
     && (data.stats.unlimited || data.stats.remaining_slots > 0)
+    && !getDueInfo(data.assignment?.due_date)?.overdue
   if (resultId) {
     return (
       <SubmissionResult
@@ -68,7 +77,7 @@ export default function MyAssignmentDetailPage() {
     )
   }
 
-  if (params.get('lam')) {
+  if (working) {
     const Exam = shouldUseTakeToeicListeningShell(assignment) ? TakeToeicListening : TakeAssignment
     return (
       <Exam
@@ -77,7 +86,6 @@ export default function MyAssignmentDetailPage() {
         // Thay mục "đang làm" trong lịch sử: Back sau khi nộp không được bắt đầu lượt làm mới.
         onComplete={(result) => {
           setParams({ ketqua: result.id }, { replace: true })
-          retry()
         }}
       />
     )
@@ -85,8 +93,8 @@ export default function MyAssignmentDetailPage() {
 
   const inProgress = submission?.status === 'in_progress'
   const done = submission && !inProgress
-  const canStart = !done || canRetake
   const due = !done && getDueInfo(assignment.due_date)
+  const canStart = done ? canRetake : inProgress || !due?.overdue
   const facts = [
     { icon: HelpCircle, label: 'Số câu', value: `${assignment.questions.length} câu` },
     { icon: Clock, label: 'Thời gian', value: assignment.time_limit_minutes ? `${assignment.time_limit_minutes} phút` : 'Không giới hạn' },
@@ -107,7 +115,7 @@ export default function MyAssignmentDetailPage() {
         <h1 className="mt-1 text-2xl font-semibold break-words sm:text-3xl">{assignment.title}</h1>
         {due && (due.overdue || due.soon) && (
           <p className={`mt-2 w-fit rounded-full px-3 py-1 text-sm font-semibold ${due.overdue ? 'bg-red-50 text-red-700' : 'bg-amber-100 text-amber-900'}`}>
-            {due.text}{due.overdue && ', bạn vẫn có thể làm và nộp'}
+            {due.text}{due.overdue && (inProgress ? ', bạn làm nốt và nộp nhé' : ', bạn hỏi giáo viên nếu cần làm bù')}
           </p>
         )}
       </header>
@@ -138,8 +146,8 @@ export default function MyAssignmentDetailPage() {
           <h2 className="text-lg font-semibold">Trước khi bắt đầu</h2>
           <ul className="mt-3 space-y-2.5 text-gray-700">
             {[
-              'Câu trả lời được lưu trên máy này, đổi máy khác sẽ không thấy.',
-              assignment.time_limit_minutes && 'Đồng hồ vẫn chạy khi bạn thoát ra. Hết giờ lúc đang làm, bài tự nộp.',
+              'Câu trả lời được tự lưu. Mất mạng vẫn làm tiếp được, có mạng lại thì tự lưu và tự nộp.',
+              assignment.time_limit_minutes && 'Đồng hồ vẫn chạy khi bạn thoát ra. Hết giờ lúc đang làm, bài tự nộp. Nộp trễ thì phải chờ giáo viên xem.',
               assignment.allow_retake
                 ? stats.unlimited ? 'Bài này được làm lại nhiều lần.' : `Bài này được nộp tối đa ${stats.max_attempts} lần, bạn còn ${stats.remaining_slots} lần.`
                 : 'Bài này chỉ nộp được một lần, kiểm tra kỹ trước khi nộp nhé.',

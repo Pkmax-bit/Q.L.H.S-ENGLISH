@@ -8,6 +8,9 @@ const router = Router();
 // Student: start an assignment
 router.post('/start', auth, authorize('student'), controller.start);
 
+// Student: lưu câu trả lời khi đang làm
+router.put('/:id/draft', auth, authorize('student'), controller.saveDraft);
+
 // Student: submit answers
 router.post('/:id/submit', auth, authorize('student'), controller.submit);
 

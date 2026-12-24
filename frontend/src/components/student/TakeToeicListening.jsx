@@ -20,8 +20,10 @@ import {
 } from '../../utils/toeicAudioGroups'
 import { normalizeMediaUrl } from '../../utils/googleDrive'
 import { ActionButton } from './LearningUi'
-import { AnswerOptions, ExamDialog, ExamScreen, ExamTopBar, PreviewNote, QuestionGrid } from './ExamUi'
+import { AnswerOptions, ConnectionNote, ExamDialog, ExamScreen, ExamTopBar, PreviewNote, QuestionGrid } from './ExamUi'
 import { isAnswered } from './learning'
+import { useAudioRecovery } from './useAudioRecovery'
+import { useExamSession } from './useExamSession'
 
 /** Sau khi bấm "Bắt đầu thi": đếm ngược chuẩn bị trước khi vào audio câu 1 */
 const LISTENING_PREP_SECONDS = 10
@@ -46,14 +48,22 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
   const [assignment, setAssignment] = useState(null)
   const [submission, setSubmission] = useState(null)
   const [questions, setQuestions] = useState([])
-  const [answers, setAnswers] = useState({})
   const [currentQ, setCurrentQ] = useState(0)
   const [loading, setLoading] = useState(true)
   const [showExit, setShowExit] = useState(false)
-  const [submitFailed, setSubmitFailed] = useState(false)
   const [timeLeft, setTimeLeft] = useState(null)
   const [error, setError] = useState(null)
   const { success, error: showError } = useContext(ToastContext)
+  const {
+    answers, updateAnswer, restore, submit, keepWorking, offline, submitState,
+  } = useExamSession({
+    questions,
+    onSubmitted: ({ alreadySubmitted, ...result }) => {
+      success(alreadySubmitted ? 'Bài này đã được nộp rồi' : 'Đã nộp bài thành công!')
+      onComplete?.(result)
+    },
+    onError: showError,
+  })
 
   // === Exam-mode state ===
   const [phase, setPhase] = useState(PHASE.IDLE)
@@ -113,15 +123,10 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
         }
         setSubmission(subData)
 
-        const draftKey = `draft_answers_${subData.id}`
-        try {
-          const saved = localStorage.getItem(draftKey)
-          if (saved) setAnswers(JSON.parse(saved))
-        } catch {}
+        restore(subData)
 
-        if (subData.started_at && assignmentData.time_limit_minutes) {
-          const elapsed = Math.floor((Date.now() - new Date(subData.started_at).getTime()) / 1000)
-          const remaining = assignmentData.time_limit_minutes * 60 - elapsed
+        if (assignmentData.time_limit_minutes) {
+          const remaining = assignmentData.time_limit_minutes * 60 - (subData.elapsed_seconds ?? 0)
           setTimeLeft(Math.max(0, remaining))
         }
       } catch (err) {
@@ -141,14 +146,6 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
     return () => { cancelled = true }
   }, [assignmentId, isPreview, previewAssignment])
 
-  useEffect(() => {
-    if (isPreview) return
-    if (!submission?.id || Object.keys(answers).length === 0) return
-    try {
-      localStorage.setItem(`draft_answers_${submission.id}`, JSON.stringify(answers))
-    } catch {}
-  }, [answers, submission?.id, isPreview])
-
   const questionRef = useRef(null)
   useEffect(() => {
     questionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -156,44 +153,28 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
 
   const handleSubmit = useCallback(async () => {
     if (!submission) return
-    setSubmitFailed(false)
 
-    try {
-      const answerPayload = questions.map(q => ({
-        question_id: q.id,
-        answer_text: answers[q.id]?.answer_text || null,
-        selected_option_index: answers[q.id]?.selected_option_index ?? null,
-      }))
-
-      if (isPreview) {
-        let mcqTotal = 0
-        let mcqCorrect = 0
-        for (const q of questions) {
-          if (q.question_type !== 'multiple_choice') continue
-          mcqTotal += 1
-          const opts = q.options || []
-          const correctIdx = opts.findIndex((o) => o?.is_correct === true)
-          const picked = answers[q.id]?.selected_option_index
-          if (correctIdx >= 0 && picked === correctIdx) mcqCorrect += 1
-        }
-        const summary = mcqTotal > 0
-          ? `Xem trước: TN đúng ${mcqCorrect}/${mcqTotal}.`
-          : 'Đã hoàn tất xem trước.'
-        success(summary)
-        onComplete?.({ id: null, preview: true, mcq_correct: mcqCorrect, mcq_total: mcqTotal })
-        return
+    if (isPreview) {
+      let mcqTotal = 0
+      let mcqCorrect = 0
+      for (const q of questions) {
+        if (q.question_type !== 'multiple_choice') continue
+        mcqTotal += 1
+        const opts = q.options || []
+        const correctIdx = opts.findIndex((o) => o?.is_correct === true)
+        const picked = answers[q.id]?.selected_option_index
+        if (correctIdx >= 0 && picked === correctIdx) mcqCorrect += 1
       }
-
-      const result = await submissionsService.submit(submission.id, { answers: answerPayload })
-      const resultData = result.data?.data ?? result.data ?? result
-      try { localStorage.removeItem(`draft_answers_${submission.id}`) } catch {}
-      success('Đã nộp bài thành công!')
-      onComplete?.({ id: resultData.id || submission.id, ...resultData })
-    } catch (err) {
-      showError(err.response?.data?.message || 'Nộp bài thất bại')
-      setSubmitFailed(true)
+      const summary = mcqTotal > 0
+        ? `Xem trước: TN đúng ${mcqCorrect}/${mcqTotal}.`
+        : 'Đã hoàn tất xem trước.'
+      success(summary)
+      onComplete?.({ id: null, preview: true, mcq_correct: mcqCorrect, mcq_total: mcqTotal })
+      return
     }
-  }, [submission, questions, answers, success, showError, onComplete, isPreview])
+
+    await submit()
+  }, [submission, questions, answers, success, onComplete, isPreview, submit])
 
   const handleSubmitRef = useRef(async () => {})
 
@@ -218,25 +199,22 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
     if (timeLeft === null || timeLeft <= 0) return
     // Tạm dừng đồng hồ tổng trong 10s chuẩn bị (không phụ thuộc cột listening_exam_mode trong DB)
     if (listeningPrepRemaining !== null && listeningPrepRemaining > 0) return
+    // Tab ẩn hoặc máy khoá làm interval chạy thưa, nên trừ theo thời gian thật
+    let last = Date.now()
     const interval = setInterval(() => {
+      const passed = Math.round((Date.now() - last) / 1000)
+      last += passed * 1000
       setTimeLeft((prev) => {
-        if (prev <= 1) {
+        if (prev <= passed) {
           clearInterval(interval)
           void handleSubmitRef.current?.()
           return 0
         }
-        return prev - 1
+        return prev - passed
       })
     }, 1000)
     return () => clearInterval(interval)
   }, [timeLeft !== null, listeningPrepRemaining])
-
-  const updateAnswer = (questionId, field, value) => {
-    setAnswers(prev => ({
-      ...prev,
-      [questionId]: { ...(prev[questionId] || {}), [field]: value },
-    }))
-  }
 
   const answeredCount = questions.filter((q) => isAnswered(q, answers[q.id])).length
 
@@ -337,6 +315,8 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
     setPhase(PHASE.ANSWER)
     setPhaseLeft(LISTENING_GAP_SECONDS)
   }, [examStarted])
+
+  const audioStuck = useAudioRecovery(audioRef, examStarted && phase === PHASE.AUDIO && !(listeningPrepRemaining > 0), currentQ)
 
   // === Bắt buộc đăng ký user gesture qua nút "Bắt đầu thi" để autoplay không bị block ===
   const handleStartExam = useCallback(() => {
@@ -457,12 +437,15 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
         {isPreview && <PreviewNote />}
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
           <main className="min-w-0">
-            {submitFailed ? (
-              <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-red-800">
-                <p className="font-semibold">Chưa nộp được. Câu trả lời vẫn còn trên máy này.</p>
-                <ActionButton onClick={handleSubmit}>Nộp lại</ActionButton>
+            <ConnectionNote offline={offline} submitState={submitState} onSubmit={submit} />
+            {audioStuck ? (
+              <div role="status" className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-amber-900">
+                <p className="font-semibold">Âm thanh bị ngắt, máy đang tải lại và sẽ phát tiếp.</p>
+                {audioStuck === 'long' && (
+                  <ActionButton variant="outline" onClick={handleAudioEnded} className="mt-3">Bỏ qua, sang câu sau</ActionButton>
+                )}
               </div>
-            ) : <PhaseBanner phase={phase} phaseLeft={phaseLeft} />}
+            ) : submitState !== 'waiting' && <PhaseBanner phase={phase} phaseLeft={phaseLeft} />}
             <section ref={questionRef} className="scroll-mt-40 rounded-3xl border border-primary-100 bg-white p-5 shadow-sm sm:p-8">
               <h2 className="w-fit rounded-full bg-primary-50 px-3 py-1 font-sans! text-sm font-semibold text-primary-700!">Câu {currentQ + 1}</h2>
               <div className="mt-4 rounded-2xl bg-primary-50 px-4 py-3">

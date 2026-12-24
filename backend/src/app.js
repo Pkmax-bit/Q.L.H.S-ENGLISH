@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const path = require('path');
 const fs = require('fs');
 
@@ -111,20 +111,25 @@ app.get('/api/health', async (req, res) => {
   });
 });
 
-// Rate limit auth endpoints (brute-force protection)
-const authLimiter = rateLimit({
+// Chống dò mật khẩu: chỉ đếm lần sai. Cả lớp thường chung một wifi (một IP), nên giới hạn chặt
+// theo từng email, còn theo IP thì nới đủ cho một lớp gõ nhầm.
+const authLimiter = (max, keyGenerator) => rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 30,
+  max,
+  keyGenerator,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
     success: false,
-    message: 'Too many auth attempts. Please try again later.',
+    message: 'Bạn thử quá nhiều lần. Vui lòng đợi 15 phút rồi thử lại.',
     data: null,
   },
 });
-app.use('/api/auth/login', authLimiter);
-app.use('/api/auth/refresh', authLimiter);
+const byIp = (req) => ipKeyGenerator(req.ip);
+const byIpAndEmail = (req) => `${byIp(req)}|${String(req.body?.email || '').trim().toLowerCase()}`;
+app.use('/api/auth/login', authLimiter(100, byIp), authLimiter(10, byIpAndEmail));
+app.use('/api/auth/refresh', authLimiter(100, byIp));
 
 // API routes
 app.use('/api/auth', authRoutes);

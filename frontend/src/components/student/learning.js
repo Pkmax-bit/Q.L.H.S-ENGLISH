@@ -36,9 +36,15 @@ export function findResumeLesson(lessons, progressMap) {
   return started[0] || lessons.find((lesson) => progressMap[lesson.id]?.status !== 'completed') || null
 }
 
+/** Chỉ chọn ngày thì hạn được lưu là 0h UTC: tính tới hết ngày đó theo giờ Việt Nam, giống máy chủ. */
+function parseDue(dueDate) {
+  const due = new Date(dueDate)
+  return due.getTime() % DAY_MS === 0 ? new Date(due.getTime() + DAY_MS - 7 * 60 * 60 * 1000 - 1) : due
+}
+
 /** Tính theo ngày trên lịch để "hôm nay" và "ngày mai" đúng nghĩa. */
 export function getDueInfo(dueDate, now = new Date()) {
-  const due = dueDate ? new Date(dueDate) : null
+  const due = dueDate ? parseDue(dueDate) : null
   if (!due || Number.isNaN(due.getTime())) return null
   if (due < now) return { overdue: true, soon: false, text: 'Đã quá hạn' }
   const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
@@ -61,6 +67,18 @@ export function learningUrl(params) {
 }
 
 /** Câu trắc nghiệm tính theo lựa chọn, câu tự luận tính theo chữ đã gõ. */
+/** Câu chưa kịp lưu trên máy này thắng bản ở máy chủ, còn lại lấy theo máy chủ. */
+export function mergeAnswers(local, saved = []) {
+  const merged = Object.fromEntries(
+    Object.entries(local).map(([id, answer]) => [id, { ...answer, pending: answer.pending !== false }])
+  )
+  for (const { question_id: id, answer_text, selected_option_index } of saved) {
+    if (local[id]?.pending) continue
+    merged[id] = { ...local[id], answer_text, selected_option_index, pending: false }
+  }
+  return merged
+}
+
 export function isAnswered(question, answer) {
   return question.question_type === 'multiple_choice'
     ? answer?.selected_option_index != null

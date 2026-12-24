@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { supabase } = require('../config/database');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
 const { getEnrolledClassIds } = require('./classes.service');
@@ -342,6 +343,19 @@ const removeQuestion = async (questionId) => {
   return data;
 };
 
+const toQuestionRow = (assignmentId, q, idx) => ({
+  assignment_id: assignmentId,
+  question_text: q.question_text || q.text || '',
+  question_type: q.question_type || 'essay',
+  options: q.options || null,
+  correct_answer: q.correct_answer || '',
+  points: q.points || 10,
+  order_index: q.order_index ?? idx,
+  file_url: q.file_url || null,
+  youtube_url: q.youtube_url || null,
+  toeic_meta: q.toeic_meta ?? null,
+});
+
 /**
  * Bulk insert multiple questions for an assignment.
  * @param {string} assignmentId
@@ -351,18 +365,7 @@ const removeQuestion = async (questionId) => {
 const bulkAddQuestions = async (assignmentId, questions) => {
   if (!questions || questions.length === 0) return [];
 
-  const rows = questions.map((q, idx) => ({
-    assignment_id: assignmentId,
-    question_text: q.question_text || q.text || '',
-    question_type: q.question_type || 'essay',
-    options: q.options || null,
-    correct_answer: q.correct_answer || '',
-    points: q.points || 10,
-    order_index: q.order_index ?? idx,
-    file_url: q.file_url || null,
-    youtube_url: q.youtube_url || null,
-    toeic_meta: q.toeic_meta ?? null,
-  }));
+  const rows = questions.map((q, idx) => toQuestionRow(assignmentId, q, idx));
 
   const { data, error } = await supabase
     .from('assignment_questions')
@@ -374,24 +377,45 @@ const bulkAddQuestions = async (assignmentId, questions) => {
 };
 
 /**
- * Sync questions for an assignment: delete all existing, then bulk insert new ones.
- * Used when updating an assignment with a new set of questions.
+ * Sync questions for an assignment. Câu cũ giữ nguyên id: học viên đang làm và các bài
+ * đã nộp trỏ tới id đó, đổi id là mất câu trả lời.
  * @param {string} assignmentId
  * @param {Array} questions - full list of questions to replace with
  * @returns {Array} inserted rows
  */
 const syncQuestions = async (assignmentId, questions) => {
-  // Delete all existing questions for this assignment
-  const { error: delError } = await supabase
+  const { data: existing, error: exError } = await supabase
     .from('assignment_questions')
-    .delete()
+    .select('id')
     .eq('assignment_id', assignmentId);
+  if (exError) throw exError;
 
-  if (delError) throw delError;
+  const unused = new Set((existing || []).map((q) => q.id));
+  const rows = (questions || []).map((q, idx) => ({
+    id: unused.delete(q.id) ? q.id : crypto.randomUUID(),
+    ...toQuestionRow(assignmentId, q, idx),
+  }));
 
-  // Insert all new questions
-  if (!questions || questions.length === 0) return [];
-  return bulkAddQuestions(assignmentId, questions);
+  let saved = [];
+  if (rows.length > 0) {
+    const { data, error } = await supabase
+      .from('assignment_questions')
+      .upsert(rows, { onConflict: 'id' })
+      .select();
+    if (error) throw error;
+    saved = data || [];
+  }
+
+  // Chia nhỏ vì danh sách id nằm trên URL
+  const removed = [...unused];
+  for (let i = 0; i < removed.length; i += 100) {
+    const { error } = await supabase
+      .from('assignment_questions')
+      .delete()
+      .in('id', removed.slice(i, i + 100));
+    if (error) throw error;
+  }
+  return saved;
 };
 
 module.exports = {

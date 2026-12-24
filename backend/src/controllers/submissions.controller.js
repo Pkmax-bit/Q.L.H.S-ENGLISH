@@ -13,6 +13,16 @@ const start = async (req, res, next) => {
   }
 };
 
+const saveDraft = async (req, res, next) => {
+  try {
+    await submissionsService.saveDraft(req.params.id, req.body.answers, req.user.id);
+    return response.success(res, null, 'Đã lưu câu trả lời');
+  } catch (error) {
+    if (error.statusCode) return response.error(res, error.message, error.statusCode);
+    next(error);
+  }
+};
+
 const submit = async (req, res, next) => {
   try {
     const { answers } = req.body;
@@ -57,7 +67,7 @@ const getMySubmissions = async (req, res, next) => {
 
 const grade = async (req, res, next) => {
   try {
-    const result = await submissionsService.grade(req.params.id, req.body, req.user.id);
+    const result = await submissionsService.grade(req.params.id, req.body, req.user);
     return response.success(res, result, 'Chấm điểm thành công');
   } catch (error) {
     if (error.statusCode) return response.error(res, error.message, error.statusCode);
@@ -72,4 +82,4 @@ const getGradeBook = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-module.exports = { start, submit, getById, getMySubmission, getByAssignment, getMySubmissions, grade, getGradeBook };
+module.exports = { start, saveDraft, submit, getById, getMySubmission, getByAssignment, getMySubmissions, grade, getGradeBook };

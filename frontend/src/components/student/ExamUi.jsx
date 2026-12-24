@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
-import { ArrowLeft, Check, Clock, Flag, FlaskConical, X } from 'lucide-react'
+import { ArrowLeft, Check, Clock, Flag, FlaskConical, WifiOff, X } from 'lucide-react'
 import { mcqLetter } from '../../utils/assignmentHelpers'
 import { ActionButton } from './LearningUi'
 import { isAnswered } from './learning'
@@ -66,6 +66,30 @@ export function PreviewNote() {
     <p className="mb-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
       <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <span><strong>Xem trước của giáo viên.</strong> Bài làm không được lưu, chỉ tự chấm phần trắc nghiệm.</span>
+    </p>
+  )
+}
+
+export function ConnectionNote({ offline, submitState, onSubmit, onKeepWorking }) {
+  if (submitState === 'waiting') {
+    return (
+      <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-red-800">
+        <p className="flex items-start gap-2.5 font-semibold">
+          <WifiOff className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+          Chưa nộp được vì mất kết nối. Có mạng lại là bài tự nộp, bạn đừng đóng trang này.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2.5">
+          <ActionButton onClick={onSubmit}>Nộp lại ngay</ActionButton>
+          {onKeepWorking && <ActionButton variant="outline" onClick={onKeepWorking}>Làm tiếp</ActionButton>}
+        </div>
+      </div>
+    )
+  }
+  if (!offline) return null
+  return (
+    <p role="status" className="mb-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
+      <WifiOff className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+      Mất kết nối. Bạn cứ làm tiếp, câu trả lời vẫn được giữ trên máy này.
     </p>
   )
 }

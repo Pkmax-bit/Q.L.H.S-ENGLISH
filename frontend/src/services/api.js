@@ -93,6 +93,12 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
         return api(originalRequest)
       } catch (refreshError) {
+        // Mất mạng hay máy chủ bận thì giữ phiên, lần gọi sau thử lại
+        if (![400, 401, 403].includes(refreshError.response?.status) && localStorage.getItem('refreshToken')) {
+          processQueue(refreshError, null)
+          return Promise.reject(refreshError)
+        }
+
         // Only redirect to login if refresh truly failed
         // Clear tokens but don't force redirect — let ProtectedRoute handle it
         localStorage.removeItem('accessToken')
