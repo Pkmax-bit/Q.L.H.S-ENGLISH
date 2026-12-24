@@ -4,18 +4,13 @@ Làm đúng thứ tự: **cơ sở dữ liệu → biến trên Render → đẩ
 
 `<trang>` là địa chỉ trang thật, ví dụ `https://ten-dich-vu.onrender.com`.
 
-## 1. Kiểm tra tài khoản mẫu
+## 1. Tài khoản mẫu
 
-Kho mã trên GitHub đang công khai và có sẵn mật khẩu của `admin@edu.com`, `teacher1@edu.com`, `student1@edu.com`. Nếu các tài khoản này có trên trang thật thì ai cũng đăng nhập được.
+Các tài khoản do script seed tạo ra dùng mật khẩu có sẵn trong mã. Trước khi phát hành:
 
-Vào Supabase → SQL Editor, chạy:
-
-```sql
-SELECT email, role, is_active FROM profiles WHERE email LIKE '%@edu.com';
-```
-
-- Không có dòng nào: xong.
-- Có dòng: đăng nhập tài khoản đó để đổi mật khẩu, hoặc khóa nó. Chắc chắn còn một tài khoản admin khác trước khi khóa `admin@edu.com`.
+- [ ] Đổi mật khẩu mọi tài khoản mẫu còn dùng, trong trang hồ sơ cá nhân. Đừng khóa tài khoản admin khi chưa có admin khác.
+- [ ] Tài khoản học sinh mẫu không dùng nữa: Học sinh → Sửa → bỏ chọn "Đang hoạt động".
+- [ ] Render → Environment: đổi `JWT_ACCESS_SECRET` và `JWT_REFRESH_SECRET` sang hai chuỗi ngẫu nhiên khác nhau, từ 32 ký tự. Đổi mật khẩu không đẩy người đang đăng nhập ra; đổi hai chuỗi này thì mọi người phải đăng nhập lại.
 
 ## 2. Thêm bảng khóa học vào cơ sở dữ liệu
 
@@ -65,7 +60,7 @@ git push origin main:refs/heads/phat-hanh-khoa-hoc
 gh pr create --base main --head phat-hanh-khoa-hoc --title "Giao dien moi va ban khoa hoc" --body "Xem docs/PHAT_HANH_KHOA_HOC.md"
 ```
 
-CI xanh cả `backend` và `frontend` thì bấm **Create a merge commit** (không chọn Squash, để `main` trên máy vẫn khớp). Merge ngay khi CI xanh: kho mã công khai nên ai cũng đọc được bản vá lộ dữ liệu trong lúc trang cũ còn chạy.
+CI xanh cả `backend` và `frontend` thì bấm **Create a merge commit** (không chọn Squash, để `main` trên máy vẫn khớp). Merge sớm sau khi CI xanh.
 
 ## 6. Kiểm tra sau khi deploy
 
