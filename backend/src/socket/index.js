@@ -106,6 +106,7 @@ const initSocket = (server) => {
 
     if (userId) {
       socket.join(`user:${userId}`);
+      if (['admin', 'teacher'].includes(socket.user.role)) socket.join('staff');
     }
 
     // Phòng chat của trang đăng ký. Người đăng ký CHỈ vào được phòng luồng của
@@ -194,11 +195,12 @@ const getIO = () => {
   return io;
 };
 
-const emitNotification = (event, data, room = null) => {
+// Mặc định chỉ gửi nhân viên: bản ghi kèm theo có thu chi, học phí, số điện thoại,
+// mà học sinh và khách ở trang đăng ký công khai cũng nối vào cùng server này.
+const emitNotification = (event, data, room = 'staff') => {
   try {
     const socketIO = getIO();
-    if (room) socketIO.to(room).emit(event, data);
-    else socketIO.emit(event, data);
+    socketIO.to(room).emit(event, data);
   } catch {
     console.warn('Socket.IO not initialized, skipping notification');
   }

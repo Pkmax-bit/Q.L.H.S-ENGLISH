@@ -1,5 +1,6 @@
 const { supabase } = require('../config/database');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
+const { getEnrolledClassIds } = require('./classes.service');
 
 /**
  * Start a submission (student begins an assignment).
@@ -8,11 +9,16 @@ const { parsePagination, buildPaginationResponse } = require('../utils/paginatio
 const start = async (assignmentId, studentId) => {
   const { data: assignment, error: aErr } = await supabase
     .from('assignments')
-    .select('id, total_points, is_published, due_date, allow_retake, max_attempts')
+    .select('id, class_id, total_points, is_published, due_date, allow_retake, max_attempts')
     .eq('id', assignmentId)
     .single();
 
   if (aErr || !assignment) {
+    throw { statusCode: 404, message: 'Bài tập không tồn tại' };
+  }
+
+  // Nộp bài xong là xem được đáp án, nên người ngoài lớp không được bắt đầu
+  if (!(await getEnrolledClassIds(studentId)).includes(assignment.class_id)) {
     throw { statusCode: 404, message: 'Bài tập không tồn tại' };
   }
 
@@ -249,7 +255,7 @@ const submit = async (submissionId, answers, studentId) => {
 /**
  * Get submission detail with answers.
  */
-const getById = async (submissionId) => {
+const getById = async (submissionId, currentUser) => {
   const { data, error } = await supabase
     .from('submissions')
     .select(`
@@ -266,6 +272,9 @@ const getById = async (submissionId) => {
     throw error;
   }
 
+  const isStudent = currentUser?.role === 'student';
+  if (isStudent && data.student_id !== currentUser.id) return null;
+
   // Get answers with questions
   const { data: answers, error: aErr } = await supabase
     .from('submission_answers')
@@ -277,6 +286,13 @@ const getById = async (submissionId) => {
     .order('created_at', { ascending: true });
 
   if (aErr) throw aErr;
+
+  // Đáp án mẫu bài tự luận chỉ mở cho học viên khi giáo viên đã chấm
+  if (isStudent && data.status !== 'graded') {
+    for (const { assignment_questions: question } of answers || []) {
+      if (question) question.correct_answer = null;
+    }
+  }
 
   return {
     ...data,

@@ -14,7 +14,7 @@ const getAll = async (req, res, next) => {
 
 const getById = async (req, res, next) => {
   try {
-    const cls = await classesService.getById(req.params.id);
+    const cls = await classesService.getById(req.params.id, req.user);
     if (!cls) {
       return response.notFound(res, 'Class not found');
     }
@@ -26,7 +26,7 @@ const getById = async (req, res, next) => {
 
 const getOverview = async (req, res, next) => {
   try {
-    const result = await classesService.getOverview(req.params.id);
+    const result = await classesService.getOverview(req.params.id, req.user);
     if (!result) {
       return response.notFound(res, 'Class not found');
     }

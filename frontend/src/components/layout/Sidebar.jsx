@@ -5,7 +5,7 @@ import {
   FileText, ClipboardList, CalendarDays, Building2, Wallet,
   ChevronLeft, ChevronRight, ChevronDown, X, BookCopy, UserCheck, Backpack,
   PenLine, TableProperties, BarChart3, ListChecks, Library, LayoutGrid, Package,
-  Palette, MessageCircle, Globe2, ShoppingBag, Gamepad2, BookOpenCheck, CalendarCheck,
+  Palette, MessageCircle, Globe2, ShoppingBag, Gamepad2, BookOpenCheck, CalendarCheck, Store,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../hooks/useAuth'
@@ -37,6 +37,13 @@ const menuSections = [
       { path: '/my-assignments', icon: ListChecks, label: 'Bài tập của tôi', roles: ['student'] },
       { path: '/my-grades', icon: BarChart3, label: 'Điểm số của tôi', roles: ['student'] },
       { path: '/shop', icon: ShoppingBag, label: 'Cửa hàng game', roles: ['student'] },
+    ],
+  },
+  {
+    id: 'course-sales',
+    label: 'Bán khóa học',
+    items: [
+      { path: '/course-admin', icon: Store, label: 'Khóa học & đơn hàng', roles: ['admin'] },
     ],
   },
   {

@@ -7,6 +7,7 @@ import DashboardPage from '../pages/DashboardPage'
 import TeachersPage from '../pages/TeachersPage'
 import StudentsPage from '../pages/StudentsPage'
 import SubjectsPage from '../pages/SubjectsPage'
+import CourseAdminPage from '../pages/CourseAdminPage'
 import ClassesPage from '../pages/ClassesPage'
 import LessonsPage from '../pages/LessonsPage'
 import AssignmentsPage from '../pages/AssignmentsPage'
@@ -35,6 +36,10 @@ import ShopPlayPage from '../pages/ShopPlayPage'
 import HarvestContentPage from '../pages/HarvestContentPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import LandingPage from '../pages/LandingPage'
+import CoursesPage from '../pages/CoursesPage'
+import CourseDetailPage from '../pages/CourseDetailPage'
+import CourseCheckoutPage from '../pages/CourseCheckoutPage'
+import CourseOrderPage from '../pages/CourseOrderPage'
 import UserGuidePage from '../pages/UserGuidePage'
 import BookingBoardPage from '../pages/BookingBoardPage'
 import BookingBoardsPage from '../pages/BookingBoardsPage'
@@ -49,6 +54,12 @@ export default function AppRouter() {
 
       {/* Trang đăng ký lịch học công khai — chỉ cần số điện thoại, không qua ProtectedRoute */}
       <Route path="/dk/:slug" element={<BookingBoardPage />} />
+
+      {/* Xem và mua khóa học — công khai */}
+      <Route path="/khoa-hoc" element={<CoursesPage />} />
+      <Route path="/khoa-hoc/:slug" element={<CourseDetailPage />} />
+      <Route path="/khoa-hoc/:slug/dang-ky" element={<CourseCheckoutPage />} />
+      <Route path="/don-hang/:code" element={<CourseOrderPage />} />
 
       <Route
         element={
@@ -93,6 +104,14 @@ export default function AppRouter() {
           element={
             <RoleRoute roles={['admin']}>
               <SubjectsPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="course-admin"
+          element={
+            <RoleRoute roles={['admin']}>
+              <CourseAdminPage />
             </RoleRoute>
           }
         />

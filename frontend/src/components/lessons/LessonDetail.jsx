@@ -34,15 +34,12 @@ export default function LessonDetail({ isOpen, onClose, lesson }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Học bài" size="full">
       <div className="space-y-5 max-h-[80vh] overflow-y-auto pr-1">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-xl font-bold text-gray-900">{lesson.title}</h3>
+        {/* Tên bài do LessonStudyPanel hiện */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600">
           <StatusBadge
             status={lesson.is_published ? 'active' : 'inactive'}
             label={lesson.is_published ? 'Đã xuất bản' : 'Nháp'}
           />
-        </div>
-
-        <div className="flex flex-wrap gap-4 text-sm text-gray-600">
           <div className="flex items-center gap-1.5">
             <BookOpen className="h-4 w-4 text-gray-400" />
             <span>Lớp: {lesson.class?.name || lesson.class_name || '—'}</span>

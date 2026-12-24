@@ -5,11 +5,11 @@ const authorize = require('../middleware/authorize');
 
 const router = Router();
 
-router.get('/', auth, teachersController.getAll);
-router.get('/export/excel', auth, teachersController.exportExcel);
-router.get('/:id', auth, teachersController.getById);
-router.get('/:id/classes', auth, teachersController.getClasses);
-router.get('/:id/schedule', auth, teachersController.getSchedule);
+router.get('/', auth, authorize('admin', 'teacher'), teachersController.getAll);
+router.get('/export/excel', auth, authorize('admin', 'teacher'), teachersController.exportExcel);
+router.get('/:id', auth, authorize('admin', 'teacher'), teachersController.getById);
+router.get('/:id/classes', auth, authorize('admin', 'teacher'), teachersController.getClasses);
+router.get('/:id/schedule', auth, authorize('admin', 'teacher'), teachersController.getSchedule);
 router.post('/', auth, authorize('admin'), teachersController.create);
 router.put('/:id', auth, authorize('admin'), teachersController.update);
 router.delete('/:id', auth, authorize('admin'), teachersController.remove);

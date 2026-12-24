@@ -1,8 +1,26 @@
 @import "tailwindcss";
 
+/* Font dự phòng chỉnh theo số đo thật của hai font chính để chữ không nhảy khi font tải xong */
+@font-face {
+  font-family: 'Be Vietnam Fallback';
+  src: local('Arial');
+  size-adjust: 107.5%;
+  ascent-override: 93%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Baloo Fallback';
+  src: local('Arial Bold'), local('Arial');
+  size-adjust: 91.5%;
+  ascent-override: 118%;
+  descent-override: 57%;
+  line-gap-override: 0%;
+}
+
 @theme {
-  --font-sans: 'Source Sans 3', 'Segoe UI', sans-serif;
-  --font-display: 'Fraunces', 'Georgia', serif;
+  --font-sans: 'Be Vietnam Pro', 'Be Vietnam Fallback', 'Segoe UI', sans-serif;
+  --font-display: 'Baloo 2', 'Baloo Fallback', 'Segoe UI', sans-serif;
 
   /* Primary — Academic ink (teal-ink, không tím) */
   --color-primary-50: #eef6f8;
@@ -47,17 +65,47 @@ body {
   font-family: var(--font-sans);
   background: var(--color-page-bg);
   color: var(--color-text-body);
-  letter-spacing: 0.01em;
+  letter-spacing: -0.005em;
+}
+
+/* Màu mặc định nằm trong layer để text-white trên thẻ tối thắng được */
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    color: var(--color-text-heading);
+  }
+}
+/* Sắc xám đậm nhạt của tiêu đề vẫn theo giao diện đang chọn, như các lớp gray/stone bên dưới */
+:is(h1, h2, h3, h4, h5, h6):is(.text-gray-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-400) {
+  color: var(--color-text-heading);
 }
 
 h1, h2, h3, h4, h5, h6 {
-  color: var(--color-text-heading);
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 .font-display {
   font-family: var(--font-display);
+}
+
+/* Dấu chồng (Ỗ, Ẵ, Ế) cao hơn dòng: chừa chỗ phía trên cho line-clamp,
+   còn truncate chỉ cắt theo chiều ngang. */
+@layer base {
+  [class*='line-clamp-'] {
+    padding-top: 0.2em;
+    margin-top: -0.2em;
+  }
+}
+@supports (overflow: clip) {
+  .truncate {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+  @layer base {
+    .truncate {
+      min-width: 0; /* clip không tự co trong flex như hidden */
+    }
+  }
 }
 
 .text-gray-900 { color: var(--color-text-heading, #111827) !important; }
@@ -234,195 +282,710 @@ html.has-custom-bg .app-shell-mesh {
   color: var(--color-text-muted);
 }
 
-/* ——— Public landing page — Academic ink ——— */
-.landing-page {
-  font-family: var(--font-sans);
+/* ——— Trang công khai: giới thiệu, danh mục, mua khóa học ——— */
+/* Đặt lại màu gốc: người dùng đã đăng nhập có thể chọn giao diện tối hoặc đổi màu nhấn
+   cho phần bên trong, không để chữ trắng trên nền trắng ở trang bán hàng. */
+.storefront {
+  --color-primary-500: #2f7a94;
+  --color-primary-600: #1a6b8a;
+  --color-primary-700: #15556e;
+  --color-text-heading: #0c1f33;
+  --color-text-body: #334155;
+  --color-text-muted: #526175;
+  --sf-focus: #1a6b8a;
+  --sf-page: #f4faf6;
+  background: var(--sf-page);
+  color: var(--color-text-body);
 }
 
-.landing-page h1,
-.landing-page h2,
-.landing-page h3 {
-  font-family: var(--font-display);
+.storefront :focus-visible {
+  outline: 3px solid var(--sf-focus);
+  outline-offset: 2px;
 }
 
-.landing-bg-mesh {
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(26, 107, 138, 0.12), transparent),
-    radial-gradient(ellipse 60% 40% at 100% 50%, rgba(12, 31, 51, 0.06), transparent),
-    radial-gradient(ellipse 50% 30% at 0% 80%, rgba(74, 149, 173, 0.1), transparent);
+.storefront :is(h1, h2, h3) {
+  text-wrap: balance;
 }
 
-.landing-orb {
-  position: fixed;
-  border-radius: 50%;
-  filter: blur(90px);
+.storefront [id] {
+  scroll-margin-top: 5.5rem;
+}
+
+/* Preflight của Tailwind bỏ dấu đầu dòng */
+.storefront .rich-content-viewer ul {
+  list-style: disc;
+}
+
+.storefront .rich-content-viewer ol {
+  list-style: decimal;
+}
+
+/* Khu có cây cỏ: nền xanh nhạt tan về màu trang, không có đường cắt */
+.sf-meadow {
+  background: linear-gradient(#dcefe3, #ebf6ef 55%, var(--sf-page));
+}
+
+.sf-band {
+  background: linear-gradient(#fff0, #fff 6rem, #fff calc(100% - 6rem), #fff0);
+}
+
+.sf-ground {
+  --sf-focus: #ffffff;
+  background: #123f3b;
+  color: #d9efe4;
+}
+
+/* Phiếu ghi danh: hai mảnh giấy nối nhau ở đường xé */
+.sf-ticket {
+  --color-text-heading: #0c1f33;
+  --sf-focus: #1a6b8a;
+  color: var(--color-text-body);
+  filter: drop-shadow(0 1px 1px rgba(12, 31, 51, 0.12)) drop-shadow(0 14px 22px rgba(12, 31, 51, 0.14));
+}
+
+.sf-ticket__body,
+.sf-ticket__stub {
+  --cut-y: 100%;
+  background: #ffffff;
+  mask:
+    radial-gradient(circle 11px at 0 var(--cut-y), #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% var(--cut-y), #0000 97%, #000) right / 51% 100% no-repeat;
+}
+
+.sf-ticket__body {
+  border-radius: 1.25rem 1.25rem 0 0;
+}
+
+.sf-ticket__stub {
+  --cut-y: 0%;
+  border-radius: 0 0 1.25rem 1.25rem;
+  border-top: 2px dashed #aebdcb;
+  margin-top: -1px;
+}
+
+@layer components {
+  .sf-btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-6 py-2.5 text-center text-base font-semibold transition duration-200 active:scale-[0.97];
+  }
+  .sf-btn--primary {
+    @apply bg-primary-600 text-white hover:bg-primary-700;
+  }
+  .sf-btn--outline {
+    @apply border border-slate-300 bg-white text-slate-800 hover:border-primary-500 hover:bg-primary-50;
+  }
+  .sf-field {
+    @apply block min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-500;
+  }
+  .sf-field[aria-invalid='true'] {
+    @apply border-red-600;
+  }
+  .sf-link {
+    @apply inline-flex min-h-11 items-center font-semibold text-primary-700 underline decoration-primary-300 underline-offset-4 hover:decoration-primary-700;
+  }
+}
+
+/* ——— Cây cỏ ——— */
+/* Mỗi lớp là một thẻ span: thẻ ngoài lo vị trí và trôi theo cuộn, ::before lo hình và đung đưa. */
+.sf-foliage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
+}
+
+.sf-layer,
+.sf-layer::before {
+  position: absolute;
+  display: block;
+}
+
+.sf-layer::before {
+  content: '';
+  inset: 0;
+  background: var(--art) center bottom / contain no-repeat;
+}
+
+.sf-layer--trees {
+  --art: url('./assets/foliage/trees.svg');
+  --drift-y: 42px;
+  inset: auto 0 0;
+  height: clamp(10rem, 22vw, 17rem);
+  mask-image: linear-gradient(#0000, #000 40%, #000 55%, #0000 96%);
+}
+
+.sf-layer--grass {
+  --art: url('./assets/foliage/grass-soft.svg');
+  --drift-y: 14px;
+  inset: auto -3% 0;
+  height: 6.5rem;
+  mask-image: linear-gradient(#000 45%, #0000 98%);
+}
+
+.sf-layer--trees::before,
+.sf-layer--grass::before,
+.sf-layer--ground::before,
+.sf-layer--ground-back::before {
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+}
+
+.sf-layer--branch-right,
+.sf-layer--branch-corner,
+.sf-layer--branch-left {
+  --art: url('./assets/foliage/branch.svg');
+  --drift-y: 60px;
+  top: -1.5rem;
+  aspect-ratio: 540 / 500;
+  mask-image: linear-gradient(#000 50%, #0000 98%);
+}
+
+.sf-layer--branch-right {
+  right: -1rem;
+  width: clamp(11rem, 34vw, 29rem);
+  scale: -1 1;
+}
+
+.sf-layer--branch-corner {
+  right: -1rem;
+  width: clamp(8rem, 18vw, 14rem);
+  scale: -1 1;
+}
+
+.sf-layer--branch-left {
+  left: -3rem;
+  width: 15rem;
+  opacity: 0.55;
+}
+
+.sf-layer--shrub-right,
+.sf-layer--shrub-left {
+  --art: url('./assets/foliage/shrub.svg');
+  --drift-y: -26px;
+  bottom: -1rem;
+  aspect-ratio: 620 / 490;
+  mask-image: linear-gradient(#000 52%, #0000 97%);
+}
+
+.sf-layer--shrub-right {
+  right: -7rem;
+  width: 31rem;
+}
+
+.sf-layer--shrub-left {
+  left: -9rem;
+  width: 21rem;
+  opacity: 0.75;
+}
+
+/* Lá thưa ở mép các khu giữa trang, chỉ khi màn đủ rộng để không chạm chữ */
+.sf-layer--edge-left,
+.sf-layer--edge-right {
+  --art: url('./assets/foliage/branch.svg');
+  top: 0;
+  width: 13rem;
+  aspect-ratio: 540 / 500;
+  opacity: 0.6;
+  mask-image: linear-gradient(#0000, #000 22%, #000 55%, #0000 96%);
+}
+
+.sf-layer--edge-left {
+  left: -3.5rem;
+}
+
+.sf-layer--edge-right {
+  right: -3.5rem;
+  scale: -1 1;
+}
+
+/* Bãi cỏ mọc lên từ nền chân trang */
+.sf-grassline {
+  position: relative;
+  height: 6.5rem;
+}
+
+.sf-layer--ground,
+.sf-layer--ground-back {
+  inset: auto -3% -1px;
+  height: 5.5rem;
+}
+
+.sf-layer--ground {
+  --art: url('./assets/foliage/grass-ground.svg');
+}
+
+.sf-layer--ground-back {
+  --art: url('./assets/foliage/grass-soft.svg');
+  height: 6.5rem;
+}
+
+/* ——— Chuyển động (chỉ transform/opacity) ——— */
+@keyframes sf-sway {
+  from { transform: rotate(-1.4deg); }
+  to { transform: rotate(1.8deg); }
+}
+@keyframes sf-breeze {
+  from { transform: skewX(-2deg); }
+  to { transform: skewX(2.5deg); }
+}
+@keyframes sf-parallax {
+  to { transform: translate3d(0, var(--drift-y), 0); }
+}
+@keyframes sf-fall {
+  0% { transform: translate3d(0, -3rem, 0); opacity: 0; }
+  10% { opacity: 0.9; }
+  75% { opacity: 0.9; }
+  100% { transform: translate3d(var(--drift), 44rem, 0); opacity: 0; }
+}
+@keyframes sf-flutter {
+  from { transform: translateX(-18px) rotate(-50deg); }
+  to { transform: translateX(18px) rotate(70deg); }
+}
+@keyframes sf-burst {
+  0% { transform: scale(0.2); opacity: 0; }
+  12% { opacity: 1; }
+  45% { transform: translate3d(var(--bx), var(--by), 0) rotate(calc(var(--spin) * 0.6)); opacity: 1; }
+  100% { transform: translate3d(calc(var(--bx) * 1.25), calc(var(--by) + 60vh), 0) rotate(var(--spin)); opacity: 0; }
+}
+@keyframes sf-rise {
+  from { opacity: 0; transform: translate3d(0, 1.25rem, 0); }
+}
+@keyframes sf-fade {
+  from { opacity: 0; }
+}
+@keyframes sf-pop {
+  from { transform: scale(0.4); }
+  60% { transform: scale(1.18); }
+}
+
+.sf-layer::before {
+  animation: sf-sway 6s ease-in-out infinite alternate;
+  transform-origin: 0 0;
+}
+.sf-layer--shrub-left::before,
+.sf-layer--shrub-right::before {
+  animation-duration: 7.5s;
+  transform-origin: 50% 100%;
+}
+.sf-layer--grass::before,
+.sf-layer--ground::before,
+.sf-layer--ground-back::before {
+  animation: sf-breeze 5s ease-in-out infinite alternate;
+  transform-origin: 50% 100%;
+}
+.sf-layer--ground-back::before {
+  animation-duration: 6.5s;
+}
+.sf-layer--trees::before,
+.sf-still .sf-layer::before {
+  animation: none;
+}
+.sf-faint {
   opacity: 0.4;
 }
-
-.landing-orb--1 {
-  width: 420px;
-  height: 420px;
-  top: -10%;
-  right: -5%;
-  background: rgba(26, 107, 138, 0.35);
-  animation: landing-float 14s ease-in-out infinite;
+html.has-custom-bg .sf-faint {
+  display: none;
+}
+.sf-paused,
+.sf-paused *,
+.sf-paused *::before,
+.sf-paused *::after {
+  animation-play-state: paused !important;
 }
 
-.landing-orb--2 {
-  width: 320px;
-  height: 320px;
-  bottom: 10%;
-  left: -8%;
-  background: rgba(12, 31, 51, 0.22);
-  animation: landing-float 18s ease-in-out infinite reverse;
-}
-
-.landing-orb--3 {
-  width: 240px;
-  height: 240px;
-  top: 45%;
-  left: 40%;
-  background: rgba(74, 149, 173, 0.2);
-  animation: landing-float 12s ease-in-out infinite 2s;
-}
-
-.landing-nav {
-  background: rgba(243, 245, 247, 0.82);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(12, 31, 51, 0.06);
-}
-
-.landing-nav--scrolled {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(12, 31, 51, 0.08);
-  box-shadow: 0 2px 20px rgba(12, 31, 51, 0.06);
-}
-
-.landing-glass {
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(12, 31, 51, 0.08);
-  backdrop-filter: blur(12px);
-}
-
-.landing-slide {
-  --landing-slide-in: 2.2s;
-  --landing-slide-out: 5s;
-  opacity: 0;
-  transition:
-    opacity var(--landing-slide-out) cubic-bezier(0.22, 1, 0.36, 1),
-    transform var(--landing-slide-out) cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
-}
-
-.landing-slide--from-right {
-  transform: translateX(48px);
-}
-
-.landing-slide--from-left {
-  transform: translateX(-48px);
-}
-
-.landing-slide--visible {
-  opacity: 1;
-  transform: translateX(0);
-  transition-duration: var(--landing-slide-in), var(--landing-slide-in);
-}
-
-.landing-banner-photo {
-  filter: brightness(1.02) contrast(1.05) saturate(0.88);
-}
-
-.landing-library-hero img {
-  filter: brightness(1.0) contrast(1.04) saturate(0.9);
-}
-
-.landing-image-card {
-  background: #ffffff;
-  border-color: rgba(12, 31, 51, 0.08) !important;
-  box-shadow: 0 12px 40px -20px rgba(12, 31, 51, 0.25) !important;
-}
-
-.landing-fade-banner {
-  opacity: 0;
-  animation: landing-banner-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.landing-fade-banner--2 {
-  animation-delay: 0.1s;
-}
-
-.landing-fade-banner--3 {
-  animation-delay: 0.2s;
-}
-
-.landing-fade-banner--4 {
-  animation-delay: 0.32s;
-}
-
-@keyframes landing-banner-in {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+/* Trình duyệt chưa hỗ trợ thì cây đứng yên theo trang, không cần JS lắng nghe cuộn */
+@supports (animation-timeline: scroll()) {
+  .sf-foliage:not(.sf-still) > .sf-layer {
+    animation: sf-parallax linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
   }
-  to {
+  .sf-grassline .sf-layer {
+    animation: none !important;
+  }
+}
+
+.sf-leaf {
+  position: absolute;
+  top: 0;
+  aspect-ratio: 2;
+  opacity: 0;
+  animation: sf-fall var(--fall) linear var(--delay) infinite;
+}
+.sf-leaf::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('./assets/foliage/leaf-green.svg') center / contain no-repeat;
+  animation: sf-flutter 3.2s ease-in-out infinite alternate;
+}
+.sf-leaf--lime::before {
+  background-image: url('./assets/foliage/leaf-lime.svg');
+}
+
+.sf-burst {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  z-index: 60;
+  pointer-events: none;
+}
+.sf-burst span {
+  position: absolute;
+  aspect-ratio: 2;
+  opacity: 0;
+  background: url('./assets/foliage/leaf-green.svg') center / contain no-repeat;
+  animation: sf-burst 3s cubic-bezier(0.2, 0.7, 0.4, 1) var(--delay);
+}
+.sf-burst .sf-leaf--lime {
+  background-image: url('./assets/foliage/leaf-lime.svg');
+}
+
+.sf-page-in {
+  animation: sf-fade 0.35s ease-out;
+}
+.sf-rise {
+  animation: sf-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) backwards;
+}
+.sf-pop {
+  animation: sf-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sf-wait {
+  opacity: 0;
+}
+.sf-shown {
+  animation: sf-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) backwards;
+}
+
+.storefront details[open] > :not(summary) {
+  animation: sf-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.storefront summary svg {
+  transition: transform 0.25s ease;
+}
+
+.sf-card,
+.sf-card .sf-cover {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .sf-card:hover {
+    transform: translateY(-6px);
+  }
+  .sf-card:hover .sf-cover {
+    transform: scale(1.05);
+  }
+}
+
+/* Đổi trang trong app sau đăng nhập cũng mờ nhẹ; chỉ opacity để không phá phần tử fixed bên trong */
+main > * {
+  animation: sf-fade 0.3s ease-out;
+}
+
+/* ——— Nền trong app theo vai trò (AppScene.jsx) ——— */
+/* Màu nước/đồng cỏ phủ lên nền của giao diện đang chọn, nên giao diện nào cũng dùng được. */
+.app-shell-mesh[data-scene='sea'] {
+  background: linear-gradient(
+    rgba(95, 190, 222, 0.34),
+    rgba(150, 215, 235, 0.16) 38%,
+    rgba(120, 198, 224, 0.2) 66%,
+    rgba(72, 160, 196, 0.36)
+  );
+}
+.app-shell-mesh[data-scene='meadow'] {
+  background: linear-gradient(
+    rgba(190, 228, 240, 0.4),
+    rgba(244, 250, 240, 0.5) 45%,
+    rgba(176, 222, 186, 0.42)
+  );
+}
+
+/* Chữ phụ nằm thẳng trên nền có hình thì đậm hơn một bậc để đạt AA */
+.app-scene-host {
+  --scene-muted: var(--color-text-muted);
+}
+html:not(.has-custom-bg) .app-scene-text {
+  --color-text-muted: color-mix(in srgb, var(--scene-muted) 40%, var(--color-text-heading));
+}
+
+/* Trong layer để lg:left-* của MainLayout đè được */
+@layer components {
+  .app-scene {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+}
+html.has-custom-bg .app-scene {
+  display: none;
+}
+.app-scene--dark {
+  opacity: 0.3;
+}
+.app-shell-mesh--dark {
+  opacity: 0.3;
+}
+html.has-custom-bg .app-shell-mesh--dark {
+  opacity: 0;
+}
+.app-scene span,
+.app-scene span::before,
+.app-scene span::after {
+  position: absolute;
+  display: block;
+}
+.app-scene span::before {
+  content: '';
+  inset: 0;
+  background: var(--art) center bottom / contain no-repeat;
+}
+
+/* Biển */
+.sea-rays {
+  --art: url('./assets/scene/rays.svg');
+  inset: 3rem 0 auto;
+  height: 70%;
+}
+.app-scene .sea-rays::before {
+  background-size: 100% 100%;
+  transform-origin: 50% 0;
+  animation: scene-rays 11s ease-in-out infinite alternate;
+}
+.sea-wave {
+  --art: url('./assets/scene/wave.svg');
+  inset: 3.75rem 0 auto;
+  height: 3rem;
+}
+.app-scene .sea-wave::before {
+  right: -600px;
+  background: var(--art) 0 0 / 600px 100% repeat-x;
+  animation: scene-flow 22s linear infinite;
+}
+.sea-weed {
+  --art: url('./assets/scene/seaweed.svg');
+  inset: auto -2% 1rem;
+  height: clamp(6rem, 17vh, 10rem);
+  opacity: 0.6;
+}
+.sea-sand {
+  --art: url('./assets/scene/sand.svg');
+  inset: auto 0 0;
+  height: 3.5rem;
+  opacity: 0.8;
+}
+.app-scene .sea-sand::before {
+  background-size: 100% 100%;
+}
+.sea-coral {
+  --art: url('./assets/scene/coral.svg');
+  right: -1rem;
+  bottom: 0.5rem;
+  width: clamp(10rem, 24vw, 20rem);
+  aspect-ratio: 420 / 330;
+  opacity: 0.75;
+}
+.sea-coral--left {
+  right: auto;
+  left: -3rem;
+  width: clamp(8rem, 16vw, 13rem);
+  scale: -1 1;
+}
+
+/* Sứa: thẻ span bơi, ::before là tua, ::after là chuông */
+.sea-jelly {
+  --bell: url('./assets/scene/jelly-rose-bell.svg');
+  --art: url('./assets/scene/jelly-rose-arms.svg');
+  width: var(--size);
+  aspect-ratio: 140 / 250;
+  opacity: 0.85;
+  animation: scene-swim var(--time) ease-in-out var(--delay) infinite alternate;
+}
+.sea-jelly--aqua {
+  --bell: url('./assets/scene/jelly-aqua-bell.svg');
+  --art: url('./assets/scene/jelly-aqua-arms.svg');
+}
+.app-scene .sea-jelly::before {
+  inset: 28% 0 0;
+  background-position: center top;
+  transform-origin: 50% 0;
+  animation: scene-arms 4.6s ease-in-out var(--delay) infinite;
+}
+.sea-jelly::after {
+  content: '';
+  inset: 0 0 auto;
+  aspect-ratio: 140 / 86;
+  background: var(--bell) center / contain no-repeat;
+  transform-origin: 50% 60%;
+  animation: scene-pulse 4.6s ease-in-out var(--delay) infinite;
+}
+.sea-bubble {
+  bottom: -2rem;
+  aspect-ratio: 1;
+  opacity: 0;
+  animation: scene-rise var(--time) linear var(--delay) infinite;
+}
+.app-scene .sea-bubble::before {
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: radial-gradient(circle at 32% 28%, #fff 0 14%, rgba(255, 255, 255, 0.35) 30%, rgba(120, 200, 226, 0.4));
+}
+
+/* Đồng cỏ */
+.app-scene--meadow {
+  --blossom: url('./assets/scene/blossom-student.svg');
+  --flowers: url('./assets/scene/flowers-student.svg');
+  --petal: url('./assets/scene/petal-student.svg');
+}
+.app-scene--teacher {
+  --blossom: url('./assets/scene/blossom-teacher.svg');
+  --flowers: url('./assets/scene/flowers-teacher.svg');
+  --petal: url('./assets/scene/petal-teacher.svg');
+}
+.meadow-trees {
+  --art: url('./assets/foliage/trees.svg');
+  inset: auto 0 2rem;
+  height: clamp(9rem, 26vh, 15rem);
+  opacity: 0.75;
+  mask-image: linear-gradient(#0000, #000 45%);
+}
+.meadow-grass {
+  --art: url('./assets/foliage/grass-soft.svg');
+  inset: auto -3% 0;
+  height: 6.5rem;
+  opacity: 0.75;
+}
+.meadow-flowers {
+  --art: var(--flowers);
+  inset: auto -2% -0.5rem;
+  height: clamp(7rem, 19vh, 11rem);
+  opacity: 0.75;
+}
+.app-scene .meadow-trees::before,
+.app-scene .meadow-grass::before,
+.app-scene .meadow-flowers::before,
+.app-scene .sea-weed::before {
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+}
+.meadow-branch {
+  top: 2.5rem;
+  right: -1rem;
+  width: clamp(11rem, 27vw, 25rem);
+  aspect-ratio: 540 / 500;
+  scale: -1 1;
+  opacity: 0.6;
+  mask-image: linear-gradient(#000 45%, #0000 96%);
+}
+.app-scene .meadow-branch::before {
+  background: var(--blossom) center / contain no-repeat, url('./assets/foliage/branch.svg') center / contain no-repeat;
+  transform-origin: 0 0;
+  animation: sf-sway 7s ease-in-out infinite alternate;
+}
+.meadow-petal {
+  top: 0;
+  width: var(--size);
+  aspect-ratio: 28 / 20;
+  opacity: 0;
+  animation: scene-petal var(--time) linear var(--delay) infinite;
+}
+.app-scene .meadow-petal::before {
+  background-image: var(--petal);
+  animation: sf-flutter 3.4s ease-in-out infinite alternate;
+}
+.app-scene .meadow-grass::before,
+.app-scene .meadow-flowers::before,
+.app-scene .sea-weed::before {
+  transform-origin: 50% 100%;
+  animation: sf-breeze 6s ease-in-out infinite alternate;
+}
+.app-scene .meadow-flowers::before {
+  animation-duration: 7.5s;
+}
+
+@keyframes scene-rays {
+  from { opacity: 0.55; transform: skewX(-3deg); }
+  to { opacity: 1; transform: skewX(4deg); }
+}
+@keyframes scene-flow {
+  to { transform: translate3d(-600px, 0, 0); }
+}
+@keyframes scene-swim {
+  from { transform: translate3d(0, 0, 0) rotate(-5deg); }
+  to { transform: translate3d(var(--dx), var(--dy), 0) rotate(8deg); }
+}
+@keyframes scene-pulse {
+  0%, 60%, 100% { transform: none; }
+  25% { transform: scale(0.86, 1.1); }
+}
+@keyframes scene-arms {
+  0%, 100% { transform: skewX(-4deg); }
+  32% { transform: scale(0.88, 1.08); }
+  65% { transform: skewX(5deg) scaleY(0.96); }
+}
+@keyframes scene-rise {
+  0% { transform: translate3d(0, 0, 0) scale(0.7); opacity: 0; }
+  12% { opacity: 0.85; }
+  80% { opacity: 0.7; }
+  100% { transform: translate3d(var(--dx), -85vh, 0) scale(1.15); opacity: 0; }
+}
+@keyframes scene-petal {
+  0% { transform: translate3d(0, 4rem, 0); opacity: 0; }
+  10%, 80% { opacity: 0.8; }
+  100% { transform: translate3d(var(--dx), 95vh, 0); opacity: 0; }
+}
+
+@media (max-width: 767px) {
+  .sf-layer--branch-left,
+  .sf-layer--shrub-left,
+  .sf-layer--shrub-right,
+  .sf-layer--ground-back,
+  .sf-leaf:nth-of-type(n + 7),
+  .app-scene .scene-wide {
+    display: none;
+  }
+  .meadow-branch {
+    width: 8.5rem;
+    opacity: 0.5;
+  }
+}
+@media (max-width: 1279px) {
+  .sf-layer--edge-left,
+  .sf-layer--edge-right {
+    display: none;
+  }
+}
+
+@media print {
+  .sf-wait {
     opacity: 1;
-    transform: translateY(0);
   }
-}
-
-.landing-reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.landing-reveal--visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.landing-cta-pattern {
-  background-image: radial-gradient(circle at 2px 2px, rgba(255, 255, 255, 0.12) 1px, transparent 0);
-  background-size: 24px 24px;
-}
-
-.landing-fade-in {
-  animation: landing-fade-in 0.3s ease forwards;
-}
-
-@keyframes landing-float {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(18px, -24px) scale(1.04); }
-  66% { transform: translate(-12px, 16px) scale(0.96); }
-}
-
-@keyframes landing-fade-in {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-orb,
-  .landing-reveal,
-  .landing-fade-banner,
+  .storefront,
+  .storefront *,
+  .storefront *::before,
+  .app-scene *,
+  .app-scene *::before,
+  .app-scene *::after,
+  main > * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sf-leaf,
+  .sf-burst {
+    display: none;
+  }
+
   .animate-rise-in,
   .animate-soft-pulse,
   .app-card-hover {
     animation: none !important;
     transition: none !important;
   }
-  .landing-reveal,
-  .landing-slide,
   .animate-rise-in {
     opacity: 1;
     transform: none;
-  }
-  .landing-fade-banner {
-    opacity: 1;
   }
   .app-card-hover:hover {
     transform: none;

@@ -1,11 +1,10 @@
 import { useState, useContext, useCallback } from 'react'
-import { Plus, Download, BookCopy, Eye, EyeOff, Pencil, Trash2 } from 'lucide-react'
-import Table from '../common/Table'
+import { Plus, Download } from 'lucide-react'
 import Button from '../common/Button'
 import PageTourButton from '../tour/PageTourButton'
-import StatusBadge from '../common/StatusBadge'
 import ConfirmDialog from '../common/ConfirmDialog'
 import LoadingSpinner from '../common/LoadingSpinner'
+import { ErrorNote } from '../courseAdmin/ActionDialog'
 import LessonForm from './LessonForm'
 import LessonDetail from './LessonDetail'
 import LessonUnitSections from './LessonUnitSections'
@@ -16,8 +15,6 @@ import { ToastContext } from '../../context/ToastContext'
 import lessonsService from '../../services/lessons.service'
 import lessonProgressService from '../../services/lessonProgress.service'
 import templatesService from '../../services/templates.service'
-import { formatDate } from '../../utils/formatDate'
-import { hasTcoCurriculum } from '../../utils/lessonCurriculum'
 
 const contentTypeMap = {
   text: 'Văn bản',
@@ -43,7 +40,7 @@ export default function LessonList() {
     () => lessonsService.getAll({ limit: 300, sortBy: 'order_index', sortOrder: 'ASC' }),
     []
   )
-  const { data: lessons, loading, execute: reload } = useFetch(fetchLessons)
+  const { data: lessons, error, execute: reload } = useFetch(fetchLessons)
   const fetchProgress = useCallback(() => lessonProgressService.getMine(), [])
   const { data: progressData } = useFetch(fetchProgress)
 
@@ -53,41 +50,6 @@ export default function LessonList() {
     map[row.lesson_id] = row
     return map
   }, {})
-
-  const columns = [
-    { key: 'title', label: 'Tiêu đề' },
-    {
-      key: 'class',
-      label: 'Lớp học',
-      accessor: (row) => row.class?.name || row.class_name || '—',
-    },
-    {
-      key: 'content_type',
-      label: 'Loại nội dung',
-      accessor: (row) => contentTypeMap[row.content_type] || row.content_type || '—',
-    },
-    { key: 'order_index', label: 'Thứ tự', accessor: (row) => row.order_index ?? '—' },
-    {
-      key: 'is_published',
-      label: 'Trạng thái',
-      render: (row) => (
-        <div className="flex items-center gap-1.5">
-          <StatusBadge
-            status={row.is_published ? 'active' : 'inactive'}
-            label={row.is_published ? 'Đã xuất bản' : 'Nháp'}
-          />
-          {row.is_template && (
-            <span className="text-xs px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded-full font-medium">Mẫu</span>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'created_at',
-      label: 'Ngày tạo',
-      accessor: (row) => formatDate(row.created_at),
-    },
-  ]
 
   const handleEdit = (lesson) => { setSelected(lesson); setShowForm(true) }
   const handleDelete = (lesson) => { setSelected(lesson); setShowDelete(true) }
@@ -131,108 +93,50 @@ export default function LessonList() {
     exportToExcel(lessonList, exportCols, 'danh-sach-bai-hoc')
   }
 
+  const handleAdd = () => { setSelected(null); setShowForm(true) }
+
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-bold text-gray-900">Bài học</h1>
+            <h1 className="app-page-title">Bài học</h1>
             <PageTourButton />
           </div>
-          <p className="text-sm text-gray-500 mt-1">
-            {isTeacher ? 'Bài học các lớp bạn phụ trách' : 'Quản lý danh sách bài học'}
+          <p className="app-page-subtitle">
+            {isTeacher ? 'Bài học các lớp bạn phụ trách' : 'Soạn, xuất bản và sắp xếp bài học của các lớp'}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" icon={Download} onClick={handleExport}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" icon={Download} className="min-h-11" onClick={handleExport}>
             Xuất Excel
           </Button>
-          <Button icon={Plus} data-tour="lessons-add" onClick={() => { setSelected(null); setShowForm(true) }}>
+          <Button icon={Plus} className="min-h-11" data-tour="lessons-add" onClick={handleAdd}>
             Thêm bài học
           </Button>
         </div>
       </div>
 
-      {loading ? (
+      {error ? (
+        <div className="space-y-3">
+          <ErrorNote>Chưa tải được bài học: {error}</ErrorNote>
+          <Button variant="outline" className="min-h-11" onClick={() => reload().catch(() => {})}>
+            Tải lại
+          </Button>
+        </div>
+      ) : !lessons ? (
         <LoadingSpinner />
-      ) : hasTcoCurriculum(lessonList) ? (
+      ) : (
         <LessonUnitSections
           lessons={lessonList}
           showClassName
           progressMap={progressMap}
           onItemClick={handleView}
-          renderActions={(lesson) => (
-            <>
-              {lesson.is_published ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700">
-                  <Eye className="h-3 w-3" />
-                  Đã xuất bản
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-500">
-                  <EyeOff className="h-3 w-3" />
-                  Nháp
-                </span>
-              )}
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => toggleTemplate(lesson)}
-                  disabled={toggling}
-                  className={`p-1.5 rounded-lg transition-colors ${
-                    lesson.is_template
-                      ? 'text-amber-700 hover:bg-amber-50'
-                      : 'text-gray-400 hover:bg-gray-100 hover:text-amber-600'
-                  }`}
-                  title={lesson.is_template ? 'Bỏ đánh dấu mẫu' : 'Đánh dấu làm mẫu'}
-                >
-                  <BookCopy className="h-4 w-4" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => handleEdit(lesson)}
-                className="p-1.5 rounded-lg hover:bg-amber-100 text-amber-600 transition-colors"
-                title="Chỉnh sửa"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => handleDelete(lesson)}
-                  className="p-1.5 rounded-lg hover:bg-red-100 text-red-500 transition-colors"
-                  title="Xóa"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              )}
-            </>
-          )}
-        />
-      ) : (
-        <Table
-          columns={columns}
-          data={lessonList}
           onEdit={handleEdit}
           onDelete={isAdmin ? handleDelete : undefined}
-          onView={handleView}
-          actions={isAdmin ? (row) => (
-            <button
-              onClick={() => toggleTemplate(row)}
-              disabled={toggling}
-              className={`p-1 rounded-lg transition-colors ${
-                row.is_template
-                  ? 'text-amber-700 hover:bg-amber-50'
-                  : 'text-gray-400 hover:bg-gray-100 hover:text-amber-600'
-              }`}
-              title={row.is_template ? 'Bỏ đánh dấu mẫu' : 'Đánh dấu làm mẫu'}
-            >
-              <BookCopy className="h-4 w-4" />
-            </button>
-          ) : undefined}
-          searchPlaceholder="Tìm bài học..."
-          emptyMessage="Chưa có bài học nào"
+          onToggleTemplate={isAdmin ? toggleTemplate : undefined}
+          busy={toggling}
+          emptyMessage="Chưa có bài học nào. Bấm «Thêm bài học» để soạn bài đầu tiên."
         />
       )}
 

@@ -2,6 +2,7 @@ const { Router } = require('express');
 const ctrl = require('../controllers/attendance.controller');
 const auth = require('../middleware/auth');
 const authorize = require('../middleware/authorize');
+const ownStudent = require('../middleware/ownStudent');
 
 const router = Router();
 
@@ -14,6 +15,6 @@ router.delete('/sessions/:sessionId', auth, authorize('admin', 'teacher'), ctrl.
 router.put('/sessions/:sessionId/attendance', auth, authorize('admin', 'teacher'), ctrl.saveAttendance);
 router.post('/sessions/from-schedule', auth, authorize('admin', 'teacher'), ctrl.ensureFromSchedule);
 router.post('/sessions/generate', auth, authorize('admin', 'teacher'), ctrl.generateSessions);
-router.get('/students/:studentId/summary', auth, ctrl.getStudentSummary);
+router.get('/students/:studentId/summary', auth, ownStudent, ctrl.getStudentSummary);
 
 module.exports = router;

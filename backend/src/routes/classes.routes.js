@@ -14,7 +14,7 @@ router.put('/:id', auth, authorize('admin'), classesController.update);
 router.delete('/:id', auth, authorize('admin'), classesController.remove);
 
 // Manage students in class
-router.get('/:id/students', auth, classesController.getStudents);
+router.get('/:id/students', auth, authorize('admin', 'teacher'), classesController.getStudents);
 // Only admin can add/remove students directly; teacher uses enrollment-requests
 router.post('/:id/students', auth, authorize('admin'), classesController.addStudent);
 router.post('/:id/students/create-enroll', auth, authorize('admin'), classesController.createStudentAndEnroll);

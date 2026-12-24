@@ -1,5 +1,5 @@
 import { useState, useContext, useCallback } from 'react'
-import { BookOpen, Eye, EyeOff, Plus, Pencil, Trash2, Copy } from 'lucide-react'
+import { Plus, Copy } from 'lucide-react'
 import Button from '../../common/Button'
 import ConfirmDialog from '../../common/ConfirmDialog'
 import LessonDetail from '../../lessons/LessonDetail'
@@ -31,7 +31,7 @@ export default function ClassLessonsTab({ lessons: initialLessons, classId, onRe
     () => lessonsService.getAll({ class_id: classId, limit: 300, sortBy: 'order_index', sortOrder: 'ASC' }),
     [classId]
   )
-  const { data: lessonsData, loading, execute: reloadLessons } = useFetch(fetchLessons)
+  const { data: lessonsData, execute: reloadLessons } = useFetch(fetchLessons)
   const fetchProgress = useCallback(
     () => lessonProgressService.getMine({ class_id: classId }),
     [classId]
@@ -97,78 +97,31 @@ export default function ClassLessonsTab({ lessons: initialLessons, classId, onRe
     <div className="space-y-4">
       {/* Header with Add button */}
       {canManage && (
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-gray-700">
-            Danh sách bài học ({lessons.length})
-          </h3>
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              icon={Copy}
-              onClick={() => setShowApply(true)}
-            >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold">Bài học ({lessons.length})</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" icon={Copy} className="min-h-11" onClick={() => setShowApply(true)}>
               Áp dụng từ mẫu
             </Button>
-            <Button size="sm" icon={Plus} onClick={handleAdd}>
+            <Button icon={Plus} className="min-h-11" onClick={handleAdd}>
               Thêm bài học
             </Button>
           </div>
         </div>
       )}
 
-      {lessons.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <BookOpen className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 font-medium">Chưa có bài học nào</p>
-          <p className="text-sm text-gray-400 mt-1">
-            {canManage ? 'Nhấn "Thêm bài học" để tạo bài học mới' : 'Bài học sẽ hiển thị ở đây khi được tạo'}
-          </p>
-        </div>
-      ) : (
-        <LessonUnitSections
-          lessons={lessons}
-          progressMap={progressMap}
-          onItemClick={handleView}
-          renderActions={(lesson) => (
-            <>
-              {lesson.is_published ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700">
-                  <Eye className="h-3 w-3" />
-                  Đã xuất bản
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-500">
-                  <EyeOff className="h-3 w-3" />
-                  Nháp
-                </span>
-              )}
-              {canManage && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(lesson)}
-                    className="p-1.5 rounded-lg hover:bg-amber-100 text-amber-600 transition-colors"
-                    title="Chỉnh sửa"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteClick(lesson)}
-                      className="p-1.5 rounded-lg hover:bg-red-100 text-red-500 transition-colors"
-                      title="Xóa"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        />
-      )}
+      <LessonUnitSections
+        lessons={lessons}
+        progressMap={progressMap}
+        onItemClick={handleView}
+        onEdit={canManage ? handleEdit : undefined}
+        onDelete={isAdmin ? handleDeleteClick : undefined}
+        emptyMessage={
+          canManage
+            ? 'Chưa có bài học nào. Bấm «Thêm bài học» để soạn bài đầu tiên.'
+            : 'Chưa có bài học nào. Bài học sẽ hiện ở đây khi được tạo.'
+        }
+      />
 
       {/* Lesson Form Modal */}
       {canManage && (

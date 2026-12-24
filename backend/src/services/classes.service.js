@@ -29,6 +29,18 @@ function normalizeEndDate(end_date) {
   return end_date ? String(end_date).slice(0, 10) : null;
 }
 
+/** Lương giáo viên không gửi cho học sinh. */
+const hideTeacherPay = ({ teacher_pay_policy: _policy, teacher_pay_amount: _amount, ...row }) => row;
+
+const getEnrolledClassIds = async (studentId) => {
+  const { data, error } = await supabase
+    .from('class_students')
+    .select('class_id')
+    .eq('student_id', studentId);
+  if (error) throw error;
+  return (data || []).map((e) => e.class_id);
+};
+
 const getAll = async (queryParams, currentUser = null) => {
   const { page, limit, offset, sortBy, sortOrder, search } = parsePagination(queryParams);
   const allowedSort = ['name', 'status', 'start_date', 'created_at'];
@@ -38,12 +50,7 @@ const getAll = async (queryParams, currentUser = null) => {
   // If student, get their enrolled class IDs first
   let enrolledClassIds = null;
   if (currentUser && currentUser.role === 'student') {
-    const { data: enrollments, error: enrollError } = await supabase
-      .from('class_students')
-      .select('class_id')
-      .eq('student_id', currentUser.id);
-    if (enrollError) throw enrollError;
-    enrolledClassIds = (enrollments || []).map(e => e.class_id);
+    enrolledClassIds = await getEnrolledClassIds(currentUser.id);
     // If student has no classes, return empty
     if (enrolledClassIds.length === 0) {
       return {
@@ -136,12 +143,15 @@ const getAll = async (queryParams, currentUser = null) => {
   });
 
   return {
-    data: rows,
+    data: currentUser?.role === 'student' ? rows.map(hideTeacherPay) : rows,
     pagination: buildPaginationResponse(total || 0, page, limit),
   };
 };
 
-const getById = async (id) => {
+const getById = async (id, currentUser) => {
+  const isStudent = currentUser?.role === 'student';
+  if (isStudent && !(await getEnrolledClassIds(currentUser.id)).includes(id)) return null;
+
   const { data, error } = await supabase
     .from('classes')
     .select('*')
@@ -160,14 +170,17 @@ const getById = async (id) => {
     .eq('class_id', id);
   if (countError) throw countError;
 
-  const [enriched] = await enrichClassRows([data]);
+  const [enriched] = await enrichClassRows([isStudent ? hideTeacherPay(data) : data]);
   return {
     ...enriched,
     student_count: count || 0,
   };
 };
 
-const getOverview = async (classId) => {
+const getOverview = async (classId, currentUser) => {
+  const isStudent = currentUser?.role === 'student';
+  if (isStudent && !(await getEnrolledClassIds(currentUser.id)).includes(classId)) return null;
+
   // 1. Class info
   const { data: classInfo, error: classErr } = await supabase
     .from('classes')
@@ -180,7 +193,7 @@ const getOverview = async (classId) => {
   }
 
   const [classRow] = await enrichClassRows([classInfo]);
-  const classRest = classRow;
+  const classRest = isStudent ? hideTeacherPay(classRow) : classRow;
 
   // 2. Students
   const { data: studentsRaw, error: studErr } = await supabase
@@ -200,18 +213,22 @@ const getOverview = async (classId) => {
   })).sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
 
   // 3. Lessons
-  const { data: lessons, error: lesErr } = await supabase
+  let lessonsQuery = supabase
     .from('lessons')
     .select('id, title, content_type, is_published, order_index, created_at')
-    .eq('class_id', classId)
+    .eq('class_id', classId);
+  if (isStudent) lessonsQuery = lessonsQuery.eq('is_published', true);
+  const { data: lessons, error: lesErr } = await lessonsQuery
     .order('order_index', { ascending: true });
   if (lesErr) throw lesErr;
 
   // 4. Assignments with question count
-  const { data: assignments, error: assErr } = await supabase
+  let assignmentsQuery = supabase
     .from('assignments')
     .select('id, title, assignment_type, due_date, total_points, is_published, time_limit_minutes, created_at')
-    .eq('class_id', classId)
+    .eq('class_id', classId);
+  if (isStudent) assignmentsQuery = assignmentsQuery.eq('is_published', true);
+  const { data: assignments, error: assErr } = await assignmentsQuery
     .order('created_at', { ascending: false });
   if (assErr) throw assErr;
 
@@ -227,13 +244,15 @@ const getOverview = async (classId) => {
     }
   }
 
-  // 5. Submissions/Grades for all assignments in this class
+  // 5. Submissions/Grades for all assignments in this class (học viên chỉ nhận điểm của mình)
   let grades = [];
   if (assignmentIds.length > 0) {
-    const { data: subs, error: subErr } = await supabase
+    let submissionsQuery = supabase
       .from('submissions')
       .select('id, assignment_id, student_id, status, score, submitted_at, graded_at')
       .in('assignment_id', assignmentIds);
+    if (isStudent) submissionsQuery = submissionsQuery.eq('student_id', currentUser.id);
+    const { data: subs, error: subErr } = await submissionsQuery;
     if (subErr) throw subErr;
     grades = subs || [];
   }
@@ -242,6 +261,7 @@ const getOverview = async (classId) => {
   const studentIds = students.map(s => s.id);
   const gradeMatrix = {};
   for (const s of students) {
+    if (isStudent && s.id !== currentUser.id) continue;
     gradeMatrix[s.id] = { student: s, scores: {} };
   }
   for (const g of grades) {
@@ -283,7 +303,7 @@ const getOverview = async (classId) => {
       ...classRest,
       status: displayStatus,
     },
-    students,
+    students: isStudent ? students.filter((s) => s.id === currentUser.id) : students,
     lessons: lessons || [],
     assignments: (assignments || []).map(a => ({
       ...a,
@@ -426,17 +446,7 @@ const addStudent = async (classId, studentId, options = {}) => {
     throw { statusCode: 404, message: 'Class not found' };
   }
 
-  const { count, error: countError } = await supabase
-    .from('class_students')
-    .select('id', { count: 'exact', head: true })
-    .eq('class_id', classId);
-  if (countError) throw countError;
-
-  if (count >= classInfo.max_students) {
-    throw { statusCode: 400, message: 'Class is full' };
-  }
-
-  // Check if already enrolled
+  // Check if already enrolled — trước khi xét sĩ số, vì lớp đầy có thể đầy bởi chính em này
   const { data: existing } = await supabase
     .from('class_students')
     .select('id')
@@ -446,6 +456,17 @@ const addStudent = async (classId, studentId, options = {}) => {
 
   if (existing) {
     throw { statusCode: 409, message: 'Student already enrolled in this class' };
+  }
+
+  const { count, error: countError } = await supabase
+    .from('class_students')
+    .select('id', { count: 'exact', head: true })
+    .eq('class_id', classId);
+  if (countError) throw countError;
+
+  // max_students NULL = không giới hạn
+  if (classInfo.max_students !== null && count >= classInfo.max_students) {
+    throw { statusCode: 400, message: 'Class is full' };
   }
 
   const enrollDate = (options.enrollment_date && String(options.enrollment_date).slice(0, 10))
@@ -607,6 +628,7 @@ const endClass = async (classId, currentUser) => {
 };
 
 module.exports = {
+  getEnrolledClassIds,
   getAll, getById, getOverview, create, update, remove,
   getStudents, addStudent, addStudentsBatch, createStudentAndEnroll,
   removeStudent, removeStudentsBatch,

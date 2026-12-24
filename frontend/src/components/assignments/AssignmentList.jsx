@@ -180,9 +180,9 @@ export default function AssignmentList() {
     const Comp = shouldUseTakeToeicListeningShell(previewAssignment)
       ? TakeToeicListening
       : TakeAssignment
-    // Đặt z-index cao hơn Modal (z-50) để xem trước phủ lên cả AssignmentForm đang mở.
+    // Đặt z-index cao hơn Modal (z 180) để xem trước phủ lên cả AssignmentForm đang mở.
     return (
-      <div className="fixed inset-0 z-[60] bg-gray-50 overflow-y-auto py-6">
+      <div className="fixed inset-0 z-[185] bg-gray-50 overflow-y-auto py-6">
         <Comp
           assignmentId={previewAssignment.id}
           previewAssignment={previewAssignment}
