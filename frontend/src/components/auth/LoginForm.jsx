@@ -19,6 +19,9 @@ const DEV_PASSWORDS = import.meta.env.DEV
   ? { 'admin@edu.com': 'admin123', 'teacher1@edu.com': 'Test@123', 'student1@edu.com': 'Test@123' }
   : {}
 
+// Phiên của ba tài khoản thử, chỉ nằm trong trình duyệt đã từng nhập mật khẩu: máy lạ bấm nút vẫn phải nhập
+const savedKey = (email) => `quickLogin:${email}`
+
 function loginErrorMessage(err) {
   const status = err.response?.status
   if (status === 401) return 'Email hoặc mật khẩu chưa đúng. Bạn kiểm tra lại nhé.'
@@ -32,21 +35,43 @@ export default function LoginForm() {
   const [submitError, setSubmitError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
-  const { login } = useAuth()
+  const [saved, setSaved] = useState(() => QUICK_ACCOUNTS.map(({ email }) => email).filter((email) => localStorage.getItem(savedKey(email))))
+  const { login, resume } = useAuth()
   const navigate = useNavigate()
 
-  const signIn = async (credentials) => {
+  const forget = (emails) => {
+    emails.forEach((email) => localStorage.removeItem(savedKey(email)))
+    setSaved((list) => list.filter((email) => !emails.includes(email)))
+  }
+
+  const askPassword = (email) => {
+    setForm({ email, password: '' })
+    setErrors({})
+    setSubmitError('')
+    document.getElementById('password').focus()
+  }
+
+  const enter = async (email, openSession) => {
     setSubmitError('')
     setLoading(true)
     try {
-      await login(credentials)
+      await openSession()
+      if (QUICK_ACCOUNTS.some((account) => account.email === email)) {
+        localStorage.setItem(savedKey(email), localStorage.getItem('refreshToken'))
+      }
       navigate('/dashboard')
     } catch (err) {
+      if (saved.includes(email) && [401, 403].includes(err.response?.status)) {
+        forget([email])
+        askPassword(email)
+      }
       setSubmitError(loginErrorMessage(err))
     } finally {
       setLoading(false)
     }
   }
+
+  const signIn = (credentials) => enter(credentials.email, () => login(credentials))
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -63,11 +88,9 @@ export default function LoginForm() {
 
   const quickPick = (email) => {
     const password = DEV_PASSWORDS[email]
-    if (password) { signIn({ email, password }); return }
-    setForm({ email, password: '' })
-    setErrors({})
-    setSubmitError('')
-    document.getElementById('password').focus()
+    if (password) signIn({ email, password })
+    else if (saved.includes(email)) enter(email, () => resume(localStorage.getItem(savedKey(email))))
+    else askPassword(email)
   }
 
   const field = (name) => ({
@@ -133,6 +156,14 @@ export default function LoginForm() {
               </Button>
             ))}
           </div>
+          <p className="mt-3 text-sm">
+            Nhập mật khẩu một lần trên máy này, lần sau bấm là vào luôn. Đừng dùng trên máy chung.
+          </p>
+          {saved.length > 0 && (
+            <button type="button" className="sf-link min-h-11 text-sm" onClick={() => forget(saved)}>
+              Xóa đăng nhập nhanh trên máy này
+            </button>
+          )}
         </div>
       </div>
     </StorefrontLayout>

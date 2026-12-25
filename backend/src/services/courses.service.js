@@ -1,21 +1,10 @@
 const { supabase } = require('../config/database');
 const { enrichClassRows } = require('../utils/enrichClassRows');
+const fetchAll = require('../utils/fetchAll');
 
 const CLASS_EMBED = 'class:classes(id, name, start_date, max_students, teacher_id)';
-const PAGE = 1000;
 const MAX_VND = 2_000_000_000;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-/** PostgREST trả tối đa 1000 dòng một lần, cộng tiền hay đếm mà thiếu trang là sai số. */
-const fetchAll = async (buildQuery) => {
-  const rows = [];
-  for (;;) {
-    const { data, error } = await buildQuery().order('id').range(rows.length, rows.length + PAGE - 1);
-    if (error) throw error;
-    rows.push(...data);
-    if (data.length < PAGE) return rows;
-  }
-};
 
 const countBy = (rows, key) => {
   const counts = {};
@@ -271,7 +260,7 @@ const remove = async (id) => {
 };
 
 module.exports = {
-  fetchAll, slugify,
+  slugify,
   listPublished, getPublished, getPreviewLesson, findPublished, toPublic,
   listAll, getById, create, update, remove,
 };

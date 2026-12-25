@@ -1,4 +1,4 @@
-import api from './api'
+import api, { getList } from './api'
 
 const submissionsService = {
   // Student
@@ -6,11 +6,11 @@ const submissionsService = {
   // Wifi treo có thể giữ yêu cầu rất lâu: hết giờ chờ thì coi như mất mạng và thử lại
   saveDraft: (id, answers) => api.put(`/submissions/${id}/draft`, { answers }, { timeout: 10000 }),
   submit: (id, data) => api.post(`/submissions/${id}/submit`, data, { timeout: 30000 }),
-  getMy: (params) => api.get('/submissions/my', { params }),
+  getMy: (params) => getList('/submissions/my', params),
   getMyForAssignment: (assignmentId) => api.get(`/submissions/my/${assignmentId}`),
 
   // Teacher/Admin
-  getByAssignment: (assignmentId, params) => api.get(`/submissions/assignment/${assignmentId}`, { params }),
+  getByAssignment: (assignmentId, params) => getList(`/submissions/assignment/${assignmentId}`, params),
   grade: (id, data) => api.post(`/submissions/${id}/grade`, data),
   getGradeBook: (classId) => api.get(`/submissions/gradebook/${classId}`),
 

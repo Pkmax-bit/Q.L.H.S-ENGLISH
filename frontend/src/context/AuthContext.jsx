@@ -58,6 +58,14 @@ export function AuthProvider({ children }) {
     return userData
   }
 
+  /** Vào lại bằng refresh token đã lưu, không cần mật khẩu. */
+  const resume = async (savedToken) => {
+    const { accessToken, refreshToken } = (await authService.refresh(savedToken)).data.data
+    localStorage.setItem('accessToken', accessToken)
+    localStorage.setItem('refreshToken', refreshToken)
+    updateUser((await authService.getProfile()).data.data)
+  }
+
   const logout = async () => {
     try {
       await authService.logout()
@@ -76,7 +84,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, updateUser, fetchProfile }}>
+    <AuthContext.Provider value={{ user, loading, login, resume, logout, updateUser, fetchProfile }}>
       {children}
     </AuthContext.Provider>
   )

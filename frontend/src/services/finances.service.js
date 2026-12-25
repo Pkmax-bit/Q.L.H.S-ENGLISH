@@ -1,7 +1,7 @@
-import api from './api'
+import api, { getList } from './api'
 
 const financesService = {
-  getAll: (params) => api.get('/finances', { params }),
+  getAll: (params) => getList('/finances', params),
   getById: (id) => api.get(`/finances/${id}`),
   create: (data) => api.post('/finances', data),
   update: (id, data) => api.put(`/finances/${id}`, data),

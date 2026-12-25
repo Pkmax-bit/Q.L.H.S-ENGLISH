@@ -147,6 +147,16 @@ describe('Harvest Shot scoring', () => {
     assert.deepEqual([again.result.coins, again.state.coins], [90, 90]);
   });
 
+  it('asks for a replay when the questions changed during the lesson', () => {
+    const begun = rules.applyAction(fresh, { type: 'start', kind: 'fill', id: 'f1' }, { now: 1000, pack });
+    const edited = structuredClone(pack);
+    edited.fillStages[0].questions.reverse();
+    const finish = { type: 'finish', token: begun.result.token, answers: answersFor(pack.fillStages[0]) };
+    const { state, result } = rules.applyAction(begun.state, finish, { now: 61000, pack: edited });
+    assert.deepEqual([result.ok, state.coins], [false, fresh.coins]);
+    assert.match(result.message, /vừa sửa câu hỏi/);
+  });
+
   it('fails below 70% and rejects repeated, foreign or instant answers', () => {
     const f1 = pack.fillStages[0];
     assert.equal(play(fresh, 'fill', 'f1', answersFor(f1, [1, 3, 5, 7])).result.pass, false);

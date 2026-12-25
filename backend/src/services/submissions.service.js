@@ -1,5 +1,6 @@
 const { supabase } = require('../config/database');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
+const fetchAll = require('../utils/fetchAll');
 const { getEnrolledClassIds } = require('./classes.service');
 const { isOverdue, isLate } = require('../utils/deadline');
 
@@ -477,6 +478,7 @@ const getByAssignment = async (assignmentId, queryParams = {}) => {
     .eq('assignment_id', assignmentId)
     .neq('status', 'in_progress')
     .order('submitted_at', { ascending: false })
+    .order('id')
     .range(offset, offset + limit - 1);
 
   if (error) throw error;
@@ -530,6 +532,7 @@ const getByStudent = async (studentId, queryParams = {}) => {
 
   const { data, error } = await dataQuery
     .order('submitted_at', { ascending: false })
+    .order('id')
     .range(offset, offset + limit - 1);
 
   if (error) throw error;
@@ -679,13 +682,11 @@ const getGradeBook = async (classId) => {
   // Get all submissions for these assignments
   let submissions = [];
   if (assignmentIds.length > 0) {
-    const { data: subs, error: sErr } = await supabase
+    submissions = await fetchAll(() => supabase
       .from('submissions')
       .select('id, assignment_id, student_id, status, score, submitted_at')
       .in('assignment_id', assignmentIds)
-      .neq('status', 'in_progress');
-    if (sErr) throw sErr;
-    submissions = subs || [];
+      .neq('status', 'in_progress'));
   }
 
   // Build lookup: submissionMap[assignmentId][studentId] = submission

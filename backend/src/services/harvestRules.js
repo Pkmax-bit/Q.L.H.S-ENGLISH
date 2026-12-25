@@ -120,6 +120,9 @@ const findStage = (pack, kind, id) => {
   return stages?.find((x) => String(x.id) === String(id)) || fail('Không tìm thấy màn này', 404);
 };
 
+/** Dấu của bộ câu hỏi: giáo viên sửa giữa chừng thì số thứ tự câu không còn khớp, không được chấm nhầm. */
+const stampOf = (stage) => crypto.createHash('sha1').update(JSON.stringify(stage.words || stage.questions)).digest('hex').slice(0, 12);
+
 /** answers: [{ i: số thứ tự câu trong màn, a: câu trả lời }] theo thứ tự đã chơi. */
 const mark = (stage, answers) => {
   const items = stage.words || stage.questions;
@@ -157,6 +160,8 @@ const finishLesson = (s, action, { now, pack }) => {
   if (!lesson || lesson.token !== action.token) fail('Lượt chơi này đã kết thúc hoặc được mở ở nơi khác', 409);
   const answers = Array.isArray(action.answers) ? action.answers.slice(0, 200) : [];
   const stage = findStage(pack, lesson.kind, lesson.id);
+  // Lượt mở trước bản này chưa có dấu
+  if (lesson.stamp && lesson.stamp !== stampOf(stage)) fail('Giáo viên vừa sửa câu hỏi của màn này. Hãy chơi lại nhé', 409);
   const marks = mark(stage, answers);
   if (now - lesson.startedAt < (answers.length - 1) * MIN_MS_PER_ANSWER) fail('Trả lời nhanh bất thường, hãy chơi lại màn này');
 
@@ -274,7 +279,7 @@ const ACTIONS = {
   start(s, a, { now, pack }) {
     const stage = findStage(pack, a.kind, a.id);
     if (a.kind === 'boss' && !bossUnlocked(s, stage, pack)) fail('Boss này chưa mở', 403);
-    s.lesson = { token: crypto.randomUUID(), kind: a.kind, id: String(a.id), startedAt: now };
+    s.lesson = { token: crypto.randomUUID(), kind: a.kind, id: String(a.id), startedAt: now, stamp: stampOf(stage) };
     return { token: s.lesson.token };
   },
   finish: finishLesson,

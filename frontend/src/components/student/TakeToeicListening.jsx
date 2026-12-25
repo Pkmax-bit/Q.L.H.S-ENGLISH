@@ -53,6 +53,8 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
   const [showExit, setShowExit] = useState(false)
   const [timeLeft, setTimeLeft] = useState(null)
   const [error, setError] = useState(null)
+  const [canRetry, setCanRetry] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const { success, error: showError } = useContext(ToastContext)
   const {
     answers, updateAnswer, restore, submit, keepWorking, offline, submitState,
@@ -79,6 +81,7 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
     const init = async () => {
       setLoading(true)
       setError(null)
+      setCanRetry(false)
       try {
         let assignmentData
         if (isPreview) {
@@ -136,6 +139,7 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
           setError('Bạn đã nộp bài này rồi.')
         } else {
           setError(msg)
+          setCanRetry(!err.response || err.response.status >= 500)
           showError(msg)
         }
       } finally {
@@ -144,7 +148,7 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
     }
     init()
     return () => { cancelled = true }
-  }, [assignmentId, isPreview, previewAssignment])
+  }, [assignmentId, isPreview, previewAssignment, attempt])
 
   const questionRef = useRef(null)
   useEffect(() => {
@@ -350,9 +354,12 @@ export default function TakeToeicListening({ assignmentId, onBack, onComplete, p
       <div className="app-card mx-auto max-w-xl px-6 py-10 text-center">
         <Icon className="mx-auto h-12 w-12 text-amber-600" aria-hidden />
         <h2 className="mt-3 text-xl font-semibold">{error || 'Bài thi chưa có câu hỏi'}</h2>
-        <ActionButton variant="outline" onClick={onBack} className="mt-5">
-          <ArrowLeft className="h-4 w-4" aria-hidden /> Quay lại
-        </ActionButton>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          {canRetry && <ActionButton onClick={() => setAttempt((n) => n + 1)}>Thử lại</ActionButton>}
+          <ActionButton variant="outline" onClick={onBack}>
+            <ArrowLeft className="h-4 w-4" aria-hidden /> Quay lại
+          </ActionButton>
+        </div>
       </div>
     )
   }

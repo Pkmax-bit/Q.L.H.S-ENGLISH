@@ -65,23 +65,30 @@ export function MessengerProvider({ children }) {
 
   const joinGroup = useCallback((groupId) => {
     if (!socket || !groupId || joinedRef.current.has(groupId)) return
-    socket.emit('join:messenger_group', groupId)
     joinedRef.current.add(groupId)
+    if (socket.connected) socket.emit('join:messenger_group', groupId)
   }, [socket])
 
-  const leaveGroup = useCallback((groupId) => {
-    if (!socket || !groupId) return
-    socket.emit('leave:messenger_group', groupId)
-    joinedRef.current.delete(groupId)
-  }, [socket])
+  // Mỗi lần nối lại, máy chủ coi như kết nối mới nên phải vào lại các phòng
+  useEffect(() => {
+    if (!socket) return
+    const joined = joinedRef.current
+    let wasConnected = socket.connected
+    const rejoin = () => {
+      joined.forEach((id) => socket.emit('join:messenger_group', id))
+      if (wasConnected) refreshGroups()
+      wasConnected = true
+    }
+    socket.on('connect', rejoin)
+    return () => {
+      socket.off('connect', rejoin)
+      joined.clear()
+    }
+  }, [socket, refreshGroups])
 
   useEffect(() => {
-    if (!socket || !groups.length) return
     groups.forEach((g) => joinGroup(g.id))
-    return () => {
-      groups.forEach((g) => leaveGroup(g.id))
-    }
-  }, [socket, groups, joinGroup, leaveGroup])
+  }, [groups, joinGroup])
 
   useEffect(() => {
     if (!socket) return
@@ -123,8 +130,8 @@ export function MessengerProvider({ children }) {
       }
     }
 
-    const onRead = ({ group_id }) => {
-      if (group_id) {
+    const onRead = ({ group_id, user_id }) => {
+      if (group_id && String(user_id) === String(uid)) {
         setUnreadByGroup((prev) => {
           const next = { ...prev }
           delete next[group_id]

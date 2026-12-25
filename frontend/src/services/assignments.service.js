@@ -1,7 +1,7 @@
-import api from './api'
+import api, { getList } from './api'
 
 const assignmentsService = {
-  getAll: (params) => api.get('/assignments', { params }),
+  getAll: (params) => getList('/assignments', params),
   getById: (id) => api.get(`/assignments/${id}`),
   create: (data) => api.post('/assignments', data),
   update: (id, data) => api.put(`/assignments/${id}`, data),

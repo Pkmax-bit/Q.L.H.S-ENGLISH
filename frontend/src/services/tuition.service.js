@@ -1,8 +1,8 @@
-import api from './api'
+import api, { getList } from './api'
 
 const tuitionService = {
   // Invoices
-  getInvoices: (params) => api.get('/tuition/invoices', { params }),
+  getInvoices: (params) => getList('/tuition/invoices', params),
   getInvoiceById: (id) => api.get(`/tuition/invoices/${id}`),
   createInvoice: (data) => api.post('/tuition/invoices', data),
   updateInvoice: (id, data) => api.put(`/tuition/invoices/${id}`, data),

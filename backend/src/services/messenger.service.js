@@ -478,12 +478,12 @@ async function getMessages(groupId, userId) {
     .from('messenger_group_messages')
     .select('*')
     .eq('group_id', groupId)
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
     .limit(500);
   if (error) throw error;
 
   const profileMap = await fetchProfileMap((data || []).map((m) => m.user_id));
-  return (data || []).map((m) => ({
+  return (data || []).reverse().map((m) => ({
     ...m,
     user: profileMap.get(String(m.user_id)) || null,
   }));
@@ -590,8 +590,9 @@ async function listContacts(userId, role) {
     .order('full_name');
   if (error) throw error;
 
-  return (data || []).map((p) => ({
+  return (data || []).map(({ email, ...p }) => ({
     ...p,
+    ...(role !== 'student' && { email }),
     class_names: classMap.get(String(p.id))?.class_names || [],
   }));
 }

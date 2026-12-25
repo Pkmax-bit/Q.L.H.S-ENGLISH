@@ -43,7 +43,7 @@ export default function SocialMemberSearch() {
         }}
         onFocus={() => { if (hits.length) setOpen(true) }}
         onBlur={() => { setTimeout(() => setOpen(false), 180) }}
-        placeholder="Tìm thành viên (tên, email)…"
+        placeholder="Tìm thành viên…"
         className="w-full rounded-2xl border border-white/60 bg-white/65 backdrop-blur-xl py-2.5 pl-10 pr-3 text-sm shadow-sm focus:border-blue-400 focus:bg-white/90 focus:outline-none focus:ring-2 focus:ring-blue-200/60 transition placeholder:text-slate-500 text-slate-900"
       />
       {open && hits.length > 0 && (
@@ -58,7 +58,7 @@ export default function SocialMemberSearch() {
                 <SocialAvatar user={u} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold truncate text-slate-900">{u.full_name || u.email}</p>
-                  <p className="text-xs truncate text-slate-500">{u.email}</p>
+                  {u.email && <p className="text-xs truncate text-slate-500">{u.email}</p>}
                 </div>
                 <User className="h-4 w-4 text-slate-400 shrink-0" />
               </Link>

@@ -1,7 +1,7 @@
-import api from './api'
+import api, { getList } from './api'
 
 const enrollmentRequestsService = {
-  getAll: (params) => api.get('/enrollment-requests', { params }),
+  getAll: (params) => getList('/enrollment-requests', params),
   getPendingCount: () => api.get('/enrollment-requests/pending-count'),
   create: (data) => api.post('/enrollment-requests', data),
   approve: (id, data) => api.post(`/enrollment-requests/${id}/approve`, data),
