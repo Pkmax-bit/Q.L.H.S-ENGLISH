@@ -73,7 +73,7 @@
         { q: "They ___ playing outside.", a: "are", wrong: ["is", "am", "be"], vi: "Họ đang chơi ở bên ngoài.", hint: "/ɑː/" },
         { q: "I have ___ apple.", a: "an", wrong: ["a", "the", "some"], vi: "Tôi có một quả táo.", hint: "/æn/" },
         { q: "He ___ to school by bus.", a: "goes", wrong: ["go", "going", "gone"], vi: "Anh ấy đến trường bằng xe buýt.", hint: "/ɡəʊz/" },
-        { q: "Thank you ___ much.", a: "very", wrong: ["many", "so", "too"], vi: "Cảm ơn bạn rất nhiều.", hint: "/ˈveri/" },
+        { q: "Thank you ___ much.", a: "very", wrong: ["many", "more", "too"], vi: "Cảm ơn bạn rất nhiều.", hint: "/ˈveri/" },
       ],
     },
     {
@@ -84,7 +84,7 @@
         { q: "We cook food in the ___.", a: "kitchen", wrong: ["bathroom", "bedroom", "attic"], vi: "Chúng tôi nấu ăn trong nhà bếp.", hint: "/ˈkɪtʃɪn/" },
         { q: "My father is my mom's ___.", a: "husband", wrong: ["brother", "uncle", "son"], vi: "Bố tôi là chồng của mẹ tôi.", hint: "/ˈhʌzbənd/" },
         { q: "A young boy in the family is a ___.", a: "son", wrong: ["daughter", "uncle", "niece"], vi: "Bé trai trong gia đình là con trai.", hint: "/sʌn/" },
-        { q: "We watch TV in the ___.", a: "living", wrong: ["washing", "parking", "waiting"], vi: "Chúng tôi xem TV ở phòng khách.", hint: "/ˈlɪvɪŋ/" },
+        { q: "We watch TV in the ___ room.", a: "living", wrong: ["washing", "parking", "cooking"], vi: "Chúng tôi xem TV ở phòng khách.", hint: "/ˈlɪvɪŋ/" },
         { q: "Please wash your hands in the ___.", a: "bathroom", wrong: ["bedroom", "garage", "balcony"], vi: "Hãy rửa tay trong phòng tắm.", hint: "/ˈbɑːθruːm/" },
         { q: "My uncle's child is my ___.", a: "cousin", wrong: ["nephew", "niece", "brother"], vi: "Con của chú tôi là anh chị em họ của tôi.", hint: "/ˈkʌzn/" },
         { q: "We enter the house through the ___.", a: "door", wrong: ["window", "roof", "floor"], vi: "Chúng ta vào nhà qua cửa ra vào.", hint: "/dɔː/" },

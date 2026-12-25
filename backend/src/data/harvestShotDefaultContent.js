@@ -578,7 +578,7 @@ module.exports = {
           "a": "very",
           "wrong": [
             "many",
-            "so",
+            "more",
             "too"
           ],
           "vi": "Cảm ơn bạn rất nhiều.",
@@ -647,12 +647,12 @@ module.exports = {
           "hint": "/sʌn/"
         },
         {
-          "q": "We watch TV in the ___.",
+          "q": "We watch TV in the ___ room.",
           "a": "living",
           "wrong": [
             "washing",
             "parking",
-            "waiting"
+            "cooking"
           ],
           "vi": "Chúng tôi xem TV ở phòng khách.",
           "hint": "/ˈlɪvɪŋ/"
