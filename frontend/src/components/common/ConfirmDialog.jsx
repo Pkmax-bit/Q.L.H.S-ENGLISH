@@ -2,7 +2,7 @@ import { AlertTriangle } from 'lucide-react'
 import Modal from './Modal'
 import Button from './Button'
 
-export default function ConfirmDialog({ isOpen, onClose, onConfirm, title, message, loading = false }) {
+export default function ConfirmDialog({ isOpen, onClose, onConfirm, title, message, confirmText = 'Xóa', loading = false }) {
   return (
     <Modal
       isOpen={isOpen}
@@ -15,7 +15,7 @@ export default function ConfirmDialog({ isOpen, onClose, onConfirm, title, messa
             Hủy
           </Button>
           <Button variant="danger" onClick={onConfirm} loading={loading}>
-            Xóa
+            {confirmText}
           </Button>
         </>
       }

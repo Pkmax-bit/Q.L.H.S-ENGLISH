@@ -5,7 +5,7 @@ import {
   FileText, ClipboardList, CalendarDays, Building2, Wallet,
   ChevronLeft, ChevronRight, ChevronDown, X, BookCopy, UserCheck, Backpack,
   PenLine, TableProperties, BarChart3, ListChecks, Library, LayoutGrid, Package,
-  Palette, MessageCircle, Globe2, ShoppingBag, Gamepad2, BookOpenCheck, CalendarCheck, Store,
+  Palette, MessageCircle, Globe2, ShoppingBag, Gamepad2, BookOpenCheck, CalendarCheck, Store, Swords,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../hooks/useAuth'
@@ -27,6 +27,7 @@ const menuSections = [
     items: [
       { path: '/social', icon: Globe2, label: 'Bảng tin', roles: ['admin', 'teacher', 'student'] },
       { path: '/messenger', icon: MessageCircle, label: 'Tin nhắn', roles: ['admin', 'teacher', 'student'] },
+      { path: '/battle', icon: Swords, label: 'Kéo co cả lớp', roles: ['admin', 'teacher', 'student'] },
     ],
   },
   {

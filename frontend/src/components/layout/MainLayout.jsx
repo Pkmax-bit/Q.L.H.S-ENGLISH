@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import AppScene from './AppScene'
@@ -11,6 +11,7 @@ import clsx from 'clsx'
 
 export default function MainLayout() {
   const { user } = useAuth()
+  const { pathname } = useLocation()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -52,7 +53,8 @@ export default function MainLayout() {
         </div>
 
         <Toast />
-        <MessengerDock />
+        {/* Đang chơi game thì khung chat che mất đáp án ở mép phải */}
+        {!pathname.startsWith('/shop/play/') && <MessengerDock />}
       </div>
     </TourProvider>
   )

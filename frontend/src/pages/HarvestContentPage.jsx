@@ -20,9 +20,16 @@ function emptyWord() {
   return { w: '', vi: '', ipa: '' }
 }
 
-function emptyFillStage(n) {
+/** Mã màn chưa dùng: xóa màn giữa rồi thêm mới sẽ không trùng mã với màn còn lại. */
+function freeId(prefix, stages) {
+  let n = stages.length + 1
+  while (stages.some((s) => s.id === `${prefix}${n}`)) n += 1
+  return `${prefix}${n}`
+}
+
+function emptyFillStage(id, n) {
   return {
-    id: `f${n}`,
+    id,
     title: `Màn ${n} — Mới`,
     reward: 40,
     timerMs: 14000,
@@ -30,9 +37,9 @@ function emptyFillStage(n) {
   }
 }
 
-function emptyVocabStage(n) {
+function emptyVocabStage(id, n) {
   return {
-    id: `v${n}`,
+    id,
     title: `Màn ${n} — Mới`,
     reward: 40,
     timerMs: 16000,
@@ -95,10 +102,10 @@ export default function HarvestContentPage() {
     setPack((prev) => {
       const next = clonePack(prev)
       if (tab === 'fill') {
-        next.fillStages.push(emptyFillStage(next.fillStages.length + 1))
+        next.fillStages.push(emptyFillStage(freeId('f', next.fillStages), next.fillStages.length + 1))
         setStageIdx(next.fillStages.length - 1)
       } else if (tab === 'vocab') {
-        next.vocabStages.push(emptyVocabStage(next.vocabStages.length + 1))
+        next.vocabStages.push(emptyVocabStage(freeId('v', next.vocabStages), next.vocabStages.length + 1))
         setStageIdx(next.vocabStages.length - 1)
       }
       return next

@@ -12,6 +12,8 @@ const UNIQUE = {
     (r) => (r.status === 'pending' && r.student_id ? `${r.course_id}|${r.student_id}` : null),
   ],
   profiles: [(r) => r.email],
+  student_shop_purchases: [(r) => `${r.student_id}|${r.item_id}`],
+  student_game_saves: [(r) => `${r.student_id}|${r.item_slug}`],
   finances: [(r) => (r.reference_type === 'course_order' ? r.reference_id : null)],
 };
 const DEFAULTS = {
@@ -30,6 +32,7 @@ const OPS = {
   neq: (a, b) => a !== b,
   is: (a, b) => (b === 'null' ? a == null : a === b),
   lt: (a, b) => a != null && a < b,
+  gte: (a, b) => a != null && a >= b,
   ilike: (a, b) => like(b).test(a ?? ''),
 };
 
@@ -138,7 +141,7 @@ const install = () => {
       return new Promise((r) => { setImmediate(r); }).then(() => this.run()).then(resolve, reject);
     }
   }
-  for (const op of ['eq', 'neq', 'ilike']) {
+  for (const op of ['eq', 'neq', 'gte', 'ilike']) {
     Query.prototype[op] = function filter(col, value) {
       this.filters.push((r) => OPS[op](r[col], value));
       return this;

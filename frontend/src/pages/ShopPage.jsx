@@ -127,6 +127,12 @@ export default function ShopPage() {
             >
               <div className="relative h-36 bg-gradient-to-br from-emerald-800 via-stone-800 to-[#0c1f33] flex items-center justify-center">
                 <Gamepad2 className="h-14 w-14 text-emerald-200/80" />
+                <img
+                  src={item.cover_url || item.play_path?.replace(/[^/]*$/, 'cover.jpg')}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                  onError={(e) => { e.currentTarget.hidden = true }}
+                />
                 {item.owned ? (
                   <span className="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-lg bg-emerald-500 text-white">
                     Đã mở
@@ -163,7 +169,7 @@ export default function ShopPage() {
                       ) : (
                         <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
                       )}
-                      Mua · {item.cost}
+                      {balance < item.cost ? `Còn thiếu ${item.cost - balance} sao` : `Mua · ${item.cost}`}
                     </button>
                   )}
                 </div>

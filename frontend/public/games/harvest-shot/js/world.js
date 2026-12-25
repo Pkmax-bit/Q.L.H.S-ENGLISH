@@ -47,7 +47,7 @@
     const farmProps = new THREE.Group();
     root.add(farmProps);
 
-    const hemi = new THREE.HemisphereLight(0xe8f4ff, 0x4a6b3a, 0.95);
+    const hemi = new THREE.HemisphereLight(0xe8f4ff, 0xa9c98a, 2.1);
     scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff0d4, 1.35);
     sun.position.set(12, 18, 9);
@@ -62,7 +62,7 @@
     sun.shadow.bias = -0.0004;
     scene.add(sun);
 
-    const fill = new THREE.AmbientLight(0x404860, 0.25);
+    const fill = new THREE.AmbientLight(0xffffff, 0.5);
     scene.add(fill);
 
     // --- Sky dome (replaces flat scene.background stacking look) ---
@@ -70,6 +70,7 @@
       map: makeSkyTexture(THREE, 0x4aa3ff, 0x9fd4ff, 0xd8f0ff),
       side: THREE.BackSide,
       fog: false,
+      toneMapped: false,
       depthWrite: false,
     });
     const sky = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 20), skyMat);
@@ -115,7 +116,7 @@
     // Path — raised enough to avoid z-fight with ground
     const path = new THREE.Mesh(
       new THREE.BoxGeometry(2.6, 0.06, 16),
-      new THREE.MeshStandardMaterial({ color: 0x8b7355, roughness: 0.95 })
+      new THREE.MeshStandardMaterial({ color: 0xe2c48f, roughness: 0.95 })
     );
     path.position.set(0, 0.03, -1);
     path.receiveShadow = true;
@@ -125,7 +126,7 @@
     for (let i = 0; i < 10; i++) {
       const stone = new THREE.Mesh(
         new THREE.CylinderGeometry(0.28 + (i % 3) * 0.05, 0.32, 0.08, 7),
-        new THREE.MeshStandardMaterial({ color: 0x9a8b78, roughness: 1, flatShading: true })
+        new THREE.MeshStandardMaterial({ color: 0xf0e2c4, roughness: 1, flatShading: true })
       );
       stone.position.set(((i % 2) - 0.5) * 0.55, 0.06, 4 - i * 1.35);
       stone.rotation.y = i * 0.4;
@@ -135,7 +136,7 @@
 
     const pathVip = new THREE.Mesh(
       new THREE.BoxGeometry(9, 0.06, 1.8),
-      new THREE.MeshStandardMaterial({ color: 0x8b7355, roughness: 0.95 })
+      new THREE.MeshStandardMaterial({ color: 0xe2c48f, roughness: 0.95 })
     );
     pathVip.position.set(3.8, 0.03, -4);
     pathVip.receiveShadow = true;
@@ -424,112 +425,108 @@
     decoTree(-7, -16, 5);
     decoTree(6, -16, 4);
 
-    function makeSign(text, x, y, z, yaw) {
+    /** Luống đất viền gỗ; đổi được chiều dài khi mua thêm đất. */
+    function makeBed(w, x, soil, wood) {
       const g = new THREE.Group();
-      const c = document.createElement("canvas");
-      c.width = 256;
-      c.height = 64;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#5d4037";
-      ctx.fillRect(0, 0, 256, 64);
-      ctx.strokeStyle = "#ffe566";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(4, 4, 248, 56);
-      ctx.fillStyle = "#ffe566";
-      ctx.font = "bold 24px Segoe UI, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(text, 128, 34);
-      const plane = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.0, 0.5),
-        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide })
-      );
-      plane.position.set(0, 1.25, 0);
-      g.add(plane);
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.25, 0.12), woodMat(0x6b4f2a));
-      post.position.y = 0.6;
-      g.add(post);
+      const box = new THREE.BoxGeometry(1, 1, 1);
+      const add = (color) => {
+        const m = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ color, roughness: 0.95 }));
+        m.receiveShadow = true;
+        m.castShadow = true;
+        g.add(m);
+        return m;
+      };
+      const dirt = add(soil);
+      const bars = [0, 1, 2, 3].map(() => add(wood));
+      g.position.x = x;
+      farmProps.add(g);
+      const resize = (d, z) => {
+        g.position.z = z;
+        dirt.scale.set(w, 0.22, d);
+        dirt.position.y = 0.11;
+        bars.forEach((b, i) => {
+          const side = i % 2 ? 1 : -1;
+          if (i < 2) { b.scale.set(w + 0.5, 0.36, 0.26); b.position.set(0, 0.18, (side * d) / 2); }
+          else { b.scale.set(0.26, 0.36, d); b.position.set((side * w) / 2, 0.18, 0); }
+        });
+      };
+      return { dirt, resize };
+    }
+    const bed = makeBed(COLS * SPACING + 0.6, 0, 0x8a5a36, 0xd9a565);
+    const vipBed = makeBed(VIP_COLS * VIP_SPACING + 0.5, VIP_ORIGIN.x + ((VIP_COLS - 1) * VIP_SPACING) / 2, 0x6f5078, 0xf3e3c0);
+    vipBed.resize(VIP_ROWS * VIP_SPACING + 0.5, VIP_ORIGIN.z + ((VIP_ROWS - 1) * VIP_SPACING) / 2);
+
+    // Đồng hoa: mỗi loại một InstancedMesh nên hàng trăm bông vẫn chỉ tốn vài lượt vẽ
+    const free = (x, z) => !(Math.abs(x) < 5.2 && z > -16 && z < 0.6) && !(x > 5 && x < 12 && z > -9.5 && z < 1) && Math.abs(x) > 1.7;
+    const spots = [];
+    while (spots.length < 330) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 5 + Math.random() * 20;
+      const p = { x: Math.cos(a) * r + 2, z: Math.sin(a) * r - 4, s: 0.7 + Math.random() * 0.7 };
+      if (free(p.x, p.z)) spots.push(p);
+    }
+    const petals = new THREE.Shape();
+    for (let i = 0; i <= 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      const r = 0.12 + 0.07 * Math.cos(a * 6);
+      petals[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
+    }
+    const scatter = (geo, color, y, tint) => {
+      const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide }), spots.length);
+      const o = new THREE.Object3D();
+      spots.forEach((p, i) => {
+        o.position.set(p.x, y * p.s, p.z + (y > 0.2 ? 0.03 : 0));
+        o.scale.setScalar(p.s);
+        o.updateMatrix();
+        m.setMatrixAt(i, o.matrix);
+        if (tint) m.setColorAt(i, new THREE.Color(tint[i % tint.length]));
+      });
+      farmProps.add(m);
+    };
+    scatter(new THREE.CylinderGeometry(0.015, 0.02, 0.3, 4), 0x4f9a3d, 0.15);
+    scatter(new THREE.ShapeGeometry(petals).rotateX(-0.9), 0xffffff, 0.31, [0xffffff, 0xff9ebb, 0xffd35c, 0xb9a2f2, 0xffffff, 0xff8a7a]);
+    scatter(new THREE.SphereGeometry(0.05, 7, 5), 0xffc23d, 0.33);
+
+    // Mây và bướm
+    const drifters = [];
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, transparent: true, opacity: 0.92 });
+    [[-15, 13, -30, 1.5], [4, 16, -34, 1.9], [18, 12, -30, 1.3], [-4, 10.5, -33, 1], [30, 15, -28, 1.6]].forEach(([x, y, z, s]) => {
+      const g = new THREE.Group();
+      [[0, 0, 1.2], [1.3, -0.2, 0.9], [-1.3, -0.25, 0.85], [0.5, 0.55, 0.85], [2.2, -0.4, 0.55], [-2.1, -0.45, 0.5]].forEach(([dx, dy, r]) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), cloudMat);
+        m.position.set(dx, dy, 0);
+        m.scale.y = 0.75;
+        g.add(m);
+      });
       g.position.set(x, y, z);
-      if (yaw) g.rotation.y = yaw;
+      g.scale.setScalar(s);
+      root.add(g);
+      drifters.push(g);
+    });
+    const wingShape = new THREE.Shape();
+    wingShape.absellipse(0.13, 0.05, 0.13, 0.1, 0, Math.PI * 2);
+    const butterflies = [0xff8fb3, 0xffd35c, 0x9b8cf2, 0xffffff].map((color, i) => {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+      g.userData = { i, wings: [1, -1].map((side) => {
+        const w = new THREE.Mesh(new THREE.ShapeGeometry(wingShape), mat);
+        w.scale.x = side;
+        g.add(w);
+        return w;
+      }) };
       farmProps.add(g);
       return g;
-    }
-    makeSign("ĐẤT THƯỜNG", -5.4, 0, 1.4, 0.2);
-    makeSign("VIP GARDEN", VIP_ORIGIN.x + ((VIP_COLS - 1) * VIP_SPACING) / 2, 0, VIP_ORIGIN.z + VIP_ROWS * VIP_SPACING + 0.9, -0.2);
-
-    // Plot beds — solid raised boxes (no coplanar slab on ground)
-    const plotMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(COLS * SPACING + 1.0, 0.22, 3 * SPACING + 1.0),
-      new THREE.MeshStandardMaterial({ color: 0x5c3a1e, roughness: 0.92 })
-    );
-    plotMesh.position.set(0, 0.11, -4);
-    plotMesh.receiveShadow = true;
-    farmProps.add(plotMesh);
-
-    // Furrow lines on normal plot
-    const furrowGroup = new THREE.Group();
-    for (let i = 0; i < 4; i++) {
-      const furrow = new THREE.Mesh(
-        new THREE.BoxGeometry(COLS * SPACING + 0.6, 0.04, 0.08),
-        new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 1 })
-      );
-      furrow.position.set(0, 0.23, -4 - SPACING + i * (SPACING * 0.85));
-      furrowGroup.add(furrow);
-    }
-    farmProps.add(furrowGroup);
-
-    const vipPlotMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(VIP_COLS * VIP_SPACING + 1.0, 0.24, VIP_ROWS * VIP_SPACING + 1.0),
-      new THREE.MeshStandardMaterial({ color: 0x4a2060, roughness: 0.75, metalness: 0.12 })
-    );
-    vipPlotMesh.position.set(
-      VIP_ORIGIN.x + ((VIP_COLS - 1) * VIP_SPACING) / 2,
-      0.12,
-      VIP_ORIGIN.z + ((VIP_ROWS - 1) * VIP_SPACING) / 2
-    );
-    vipPlotMesh.receiveShadow = true;
-    farmProps.add(vipPlotMesh);
-
-    // VIP frame as EDGE posts only (not a second overlapping floor slab)
-    const vipRimGroup = new THREE.Group();
-    const vx = vipPlotMesh.position.x;
-    const vz = vipPlotMesh.position.z;
-    const halfW = (VIP_COLS * VIP_SPACING + 1.2) / 2;
-    const halfD = (VIP_ROWS * VIP_SPACING + 1.2) / 2;
-    const rimMat = new THREE.MeshStandardMaterial({
-      color: 0xf1c40f, emissive: 0xf1c40f, emissiveIntensity: 0.4, roughness: 0.45,
     });
-    function rimBar(w, d, x, z) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d), rimMat);
-      m.position.set(x, 0.28, z);
-      vipRimGroup.add(m);
+    function updateMeadow(dt, now) {
+      for (const c of drifters) { c.position.x += dt * 0.25; if (c.position.x > 38) c.position.x = -38; }
+      for (const b of butterflies) {
+        const { i, wings } = b.userData;
+        const a = now * 0.35 + i * 1.7;
+        b.position.set(2 + Math.cos(a) * (5 + i), 1.3 + Math.sin(now * 1.7 + i) * 0.4, -4 + Math.sin(a * 1.3) * (4 + i * 0.5));
+        b.rotation.set(-0.9, 0, a);
+        wings.forEach((w, k) => { w.rotation.y = (k ? -1 : 1) * Math.sin(now * 14 + i) * 0.9; });
+      }
     }
-    rimBar(halfW * 2, 0.12, vx, vz - halfD);
-    rimBar(halfW * 2, 0.12, vx, vz + halfD);
-    rimBar(0.12, halfD * 2, vx - halfW, vz);
-    rimBar(0.12, halfD * 2, vx + halfW, vz);
-    farmProps.add(vipRimGroup);
-
-    const vipLight1 = new THREE.PointLight(0x9b59ff, 1.0, 7);
-    vipLight1.position.set(vx - 1.2, 2.2, vz);
-    farmProps.add(vipLight1);
-    const vipLight2 = new THREE.PointLight(0xf1c40f, 0.85, 7);
-    vipLight2.position.set(vx + 1.2, 2.2, vz);
-    farmProps.add(vipLight2);
-
-    const vipLamp = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.08, 0.12, 1.8, 8),
-      new THREE.MeshStandardMaterial({ color: 0x333333 })
-    );
-    vipLamp.position.set(vx + 2.2, 0.9, vz + 2);
-    vipLamp.castShadow = true;
-    farmProps.add(vipLamp);
-    const vipLampGlow = new THREE.Mesh(
-      new THREE.SphereGeometry(0.2, 10, 10),
-      new THREE.MeshStandardMaterial({ color: 0xf1c40f, emissive: 0xf1c40f, emissiveIntensity: 0.9 })
-    );
-    vipLampGlow.position.set(vipLamp.position.x, 1.9, vipLamp.position.z);
-    farmProps.add(vipLampGlow);
 
     // Fewer particles — less “duplicate fog” look
     const particleCount = 220;
@@ -543,7 +540,8 @@
     pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
     const pMat = new THREE.PointsMaterial({
       color: 0xffffff,
-      size: 0.12,
+      size: 0.16,
+      map: dotTexture(THREE),
       transparent: true,
       opacity: 0.55,
       depthWrite: false,
@@ -551,17 +549,6 @@
     });
     const particles = new THREE.Points(pGeo, pMat);
     farmProps.add(particles);
-
-    // Lesson arena floor — only shown in lessons; sits ABOVE ground, opaque
-    const arenaMark = new THREE.Mesh(
-      new THREE.CircleGeometry(12, 40),
-      new THREE.MeshStandardMaterial({ color: 0x2f4a3a, roughness: 0.9 })
-    );
-    arenaMark.rotation.x = -Math.PI / 2;
-    arenaMark.position.set(0, 0.04, -4);
-    arenaMark.visible = false;
-    arenaMark.receiveShadow = true;
-    scene.add(arenaMark);
 
     const festivalLights = [];
     for (let i = 0; i < 4; i++) {
@@ -581,10 +568,9 @@
     };
 
     function resizePlot(rows) {
-      plotMesh.geometry.dispose();
-      plotMesh.geometry = new THREE.BoxGeometry(COLS * SPACING + 1.0, 0.22, rows * SPACING + 1.0);
-      plotMesh.position.z = -4 - ((rows - 3) * SPACING) / 2;
+      bed.resize(rows * SPACING + 0.5, -1.6 - ((rows - 1) * SPACING) / 2);
     }
+    resizePlot(3);
 
     function applySeason(season, renderer) {
       const sk = seasonSky[season.id] || seasonSky.spring;
@@ -598,17 +584,14 @@
       if (typeof hills.material.color.offsetHSL === "function") {
         hills.material.color.offsetHSL(0, -0.05, -0.1);
       }
-      plotMesh.material.color.setHex(season.plot);
+      bed.dirt.material.color.setHex(season.plot);
       hemi.color.setHex(season.hemi);
       sun.color.setHex(season.sun || 0xfff2d0);
-      sun.intensity = season.sunIntensity ?? 1.1;
-      fill.intensity = season.id === "rain" ? 0.35 : 0.22;
+      sun.intensity = 1.9 * (season.sunIntensity ?? 1.1);
+      fill.intensity = season.id === "rain" ? 0.9 : 0.5;
       pMat.color.set(season.color);
       const fest = season.id === "festival";
       for (const pl of festivalLights) pl.intensity = fest ? 1.2 : 0;
-      if (renderer) {
-        renderer.toneMappingExposure = season.id === "winter" ? 1.05 : season.id === "rain" ? 0.85 : 1.0;
-      }
     }
 
     function updateParticles(dt, season, now) {
@@ -635,9 +618,7 @@
         }
       }
       particles.geometry.attributes.position.needsUpdate = true;
-      const pulse = 0.85 + Math.sin(now * 2) * 0.25;
-      vipLight1.intensity = 1.0 * pulse;
-      vipLight2.intensity = 0.85 * pulse;
+      updateMeadow(dt, now);
       if (festivalLights[0]?.intensity > 0) {
         for (let i = 0; i < festivalLights.length; i++) {
           festivalLights[i].intensity = 0.8 + Math.sin(now * 3 + i) * 0.5;
@@ -647,39 +628,28 @@
       sky.position.set(0, 0, 0);
     }
 
-    function setFarmVisible(vis) {
-      farmProps.visible = vis;
-      ground.visible = vis;
-      hills.visible = vis;
-      arenaMark.visible = !vis;
-      // Keep sky always on
-      sky.visible = true;
-    }
-
-    function setLessonSky() {
-      if (skyMat.map) skyMat.map.dispose();
-      skyMat.map = makeSkyTexture(THREE, 0x1a2a3a, 0x2a3a4a, 0x3a4a5a);
-      skyMat.needsUpdate = true;
-      scene.background = null;
-      scene.fog = new THREE.Fog(0x2a3a4a, 24, 55);
-    }
-
-    return {
-      root, farmProps, ground, plotMesh, vipPlotMesh, vipRim: vipRimGroup, barn, particles, arenaMark,
-      sky, hemi, sun, fill, vipLight1, vipLight2,
-      resizePlot, applySeason, updateParticles, setFarmVisible, setLessonSky,
-    };
+    return { farmProps, resizePlot, applySeason, updateParticles };
   }
 
-  function setupRenderer(THREE, canvas) {
+  function dotTexture(THREE) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const x = c.getContext("2d");
+    x.fillStyle = "#fff";
+    x.arc(16, 16, 14, 0, Math.PI * 2);
+    x.fill();
+    return new THREE.CanvasTexture(c);
+  }
+
+  function setupRenderer(THREE, canvas, light) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1.5 : 2));
     renderer.setSize(innerWidth, innerHeight);
     renderer.setClearColor(0x87b8e8, 1);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMapping = THREE.LinearToneMapping;
+    renderer.toneMappingExposure = 0.95;
     if ("outputColorSpace" in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
     else if ("outputEncoding" in renderer) renderer.outputEncoding = THREE.sRGBEncoding;
     return renderer;

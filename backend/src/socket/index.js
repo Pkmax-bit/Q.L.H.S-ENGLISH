@@ -1,6 +1,7 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const jwtConfig = require('../config/jwt');
+const { registerBattle } = require('./battle');
 
 let io;
 
@@ -107,6 +108,7 @@ const initSocket = (server) => {
     if (userId) {
       socket.join(`user:${userId}`);
       if (['admin', 'teacher'].includes(socket.user.role)) socket.join('staff');
+      registerBattle(io, socket);
     }
 
     // Phòng chat của trang đăng ký. Người đăng ký CHỈ vào được phòng luồng của

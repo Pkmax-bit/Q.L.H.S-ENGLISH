@@ -126,6 +126,7 @@
     const SFX = {
       shoot() { noiseBurst(0.07, 0.12, 900); tone(160, 0.06, "sawtooth", 0.05, null, 70); },
       correct() { tone(523, 0.07, "triangle", 0.1); setTimeout(() => tone(659, 0.07, "triangle", 0.09), 60); setTimeout(() => tone(784, 0.12, "triangle", 0.1), 130); },
+      letter(n) { tone(440 * 2 ** (n / 12 * 2), 0.09, "triangle", 0.1); },
       streak() { tone(880, 0.06, "sine", 0.08); setTimeout(() => tone(1175, 0.14, "sine", 0.1), 70); },
       wrong() { tone(220, 0.12, "sawtooth", 0.08, null, 90); noiseBurst(0.1, 0.06, 400); },
       harvest() { tone(440, 0.06, "triangle", 0.08); setTimeout(() => tone(660, 0.08, "triangle", 0.07), 70); setTimeout(() => tone(880, 0.1, "sine", 0.06), 140); },
@@ -154,10 +155,6 @@
       getVolume() { return volume; },
       startAmbient,
       stopAmbient,
-      fadeAmbientForLesson(inLesson) {
-        if (!ambGain) return;
-        ambGain.gain.linearRampToValueAtTime(inLesson || muted ? 0.05 : 0.45, (ctx?.currentTime || 0) + 0.3);
-      },
       tick(dt) { if (stepCooldown > 0) stepCooldown -= dt; },
     };
   }

@@ -1,7 +1,9 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import MainLayout from '../components/layout/MainLayout'
 import ProtectedRoute from '../components/auth/ProtectedRoute'
 import RoleRoute from '../components/auth/RoleRoute'
+import LoadingSpinner from '../components/common/LoadingSpinner'
 import LoginPage from '../pages/LoginPage'
 import DashboardPage from '../pages/DashboardPage'
 import TeachersPage from '../pages/TeachersPage'
@@ -45,6 +47,9 @@ import BookingBoardPage from '../pages/BookingBoardPage'
 import BookingBoardsPage from '../pages/BookingBoardsPage'
 import BookingBoardDetailPage from '../pages/BookingBoardDetailPage'
 import BookingRegistrantsPage from '../pages/BookingRegistrantsPage'
+
+// Chỉ tải mã game khi mở trang đấu
+const BattlePage = lazy(() => import('../pages/BattlePage'))
 
 export default function AppRouter() {
   return (
@@ -317,6 +322,9 @@ export default function AppRouter() {
         <Route path="social/u/:userId" element={<SocialProfilePage />} />
         <Route path="messenger" element={<MessengerHubPage />} />
       </Route>
+
+      {/* Kéo co cả lớp: chiếm trọn màn hình nên nằm ngoài khung có thanh bên */}
+      <Route path="/battle" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner message="Đang mở sân đấu..." />}><BattlePage /></Suspense></ProtectedRoute>} />
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

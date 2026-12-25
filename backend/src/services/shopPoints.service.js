@@ -1,6 +1,38 @@
 const { supabase } = require('../config/database');
 
 /**
+ * Cộng/trừ số dư. Chỉ ghi khi số dư chưa bị yêu cầu khác đổi từ lúc đọc, nếu không thì đọc lại:
+ * ghi đè thẳng sẽ làm hai yêu cầu song song nuốt mất một lần trừ điểm.
+ */
+async function changeBalance(studentId, delta, earnedDelta = 0) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const { data: row, error } = await supabase
+      .from('profiles')
+      .select('shop_points_balance, shop_points_earned')
+      .eq('id', studentId)
+      .single();
+    if (error) throw error;
+
+    const balance = (Number(row.shop_points_balance) || 0) + delta;
+    const earned = (Number(row.shop_points_earned) || 0) + earnedDelta;
+    if (balance < 0) {
+      throw Object.assign(new Error(`Không đủ điểm sao (cần ${-delta}, đang có ${balance - delta})`), { status: 400 });
+    }
+
+    const { data: updated, error: updErr } = await supabase
+      .from('profiles')
+      .update({ shop_points_balance: balance, shop_points_earned: earned, updated_at: new Date().toISOString() })
+      .eq('id', studentId)
+      .eq('shop_points_balance', row.shop_points_balance)
+      .eq('shop_points_earned', row.shop_points_earned)
+      .select('id');
+    if (updErr) throw updErr;
+    if (updated.length) return { balance, earned };
+  }
+  throw Object.assign(new Error('Hệ thống đang bận, vui lòng thử lại'), { status: 409 });
+}
+
+/**
  * Award star points from a graded submission (best-attempt delta).
  * award = round(score); only credits the increase over prior awards for that assignment.
  */
@@ -26,27 +58,7 @@ async function awardFromSubmission(submission) {
   const delta = Math.max(0, newScore - prevAwarded);
   if (delta <= 0) return null;
 
-  const { data: profile, error: pErr } = await supabase
-    .from('profiles')
-    .select('shop_points_balance, shop_points_earned')
-    .eq('id', studentId)
-    .single();
-  if (pErr) throw pErr;
-
-  const balance = Number(profile?.shop_points_balance) || 0;
-  const earned = Number(profile?.shop_points_earned) || 0;
-  const newBalance = balance + delta;
-  const newEarned = earned + delta;
-
-  const { error: updErr } = await supabase
-    .from('profiles')
-    .update({
-      shop_points_balance: newBalance,
-      shop_points_earned: newEarned,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', studentId);
-  if (updErr) throw updErr;
+  const { balance: newBalance, earned: newEarned } = await changeBalance(studentId, delta, delta);
 
   const { data: ledger, error: lErr } = await supabase
     .from('student_point_ledger')
@@ -64,6 +76,15 @@ async function awardFromSubmission(submission) {
   if (lErr) throw lErr;
 
   return { delta, balance: newBalance, earned: newEarned, ledger };
+}
+
+/** Thưởng sao sau một trận Kéo co. Giới hạn mỗi ngày do nơi gọi tính. */
+async function awardBattle(studentId, stars) {
+  const { balance } = await changeBalance(studentId, stars, stars);
+  const { error } = await supabase.from('student_point_ledger').insert({
+    student_id: studentId, delta: stars, balance_after: balance, reason: 'battle', note: `Kéo co cả lớp (+${stars})`,
+  });
+  if (error) throw error;
 }
 
 async function getWallet(studentId) {
@@ -91,7 +112,9 @@ async function listLedger(studentId, limit = 30) {
 }
 
 module.exports = {
+  changeBalance,
   awardFromSubmission,
+  awardBattle,
   getWallet,
   listLedger,
 };

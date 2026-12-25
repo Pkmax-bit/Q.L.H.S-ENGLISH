@@ -48,6 +48,8 @@
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       mats.forEach((m) => {
         if (!m) return;
+        // Lá trong bộ Kenney ngả xanh ngọc, đổi sang xanh cỏ cho hợp với đồng
+        if (/leaf|grass/i.test(m.name)) m.color.setHex(/dark/i.test(m.name) ? 0x4f9d45 : 0x7cc152);
         if ("metalness" in m) m.metalness = 0.05;
         if ("roughness" in m) m.roughness = 0.85;
         if (m.envMapIntensity != null) m.envMapIntensity = 0;
