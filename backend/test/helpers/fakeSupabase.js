@@ -32,6 +32,8 @@ const OPS = {
   neq: (a, b) => a !== b,
   is: (a, b) => (b === 'null' ? a == null : a === b),
   lt: (a, b) => a != null && a < b,
+  lte: (a, b) => a != null && a <= b,
+  gt: (a, b) => a != null && a > b,
   gte: (a, b) => a != null && a >= b,
   ilike: (a, b) => like(b).test(a ?? ''),
 };
@@ -142,7 +144,7 @@ const install = () => {
       return new Promise((r) => { setImmediate(r); }).then(() => this.run()).then(resolve, reject);
     }
   }
-  for (const op of ['eq', 'neq', 'gte', 'ilike']) {
+  for (const op of ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'ilike']) {
     Query.prototype[op] = function filter(col, value) {
       this.filters.push((r) => OPS[op](r[col], value));
       return this;

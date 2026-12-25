@@ -141,12 +141,15 @@ const create = async (data, currentUser) => {
     .single();
 
   if (classInfo) {
-    const { count } = await supabase
+    const { count, error: countError } = await supabase
       .from('class_students')
       .select('id', { count: 'exact', head: true })
       .eq('class_id', class_id);
 
-    if (count >= classInfo.max_students) {
+    if (countError) throw countError;
+
+    // max_students NULL = không giới hạn
+    if (classInfo.max_students !== null && count >= classInfo.max_students) {
       throw { statusCode: 400, message: 'Lớp đã đầy, không thể thêm học sinh' };
     }
   }

@@ -1,4 +1,5 @@
 const { supabase } = require('../config/database');
+const fetchAll = require('../utils/fetchAll');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
 
 const getAll = async (queryParams) => {
@@ -173,26 +174,20 @@ const remove = async (id) => {
 };
 
 const getSummary = async (startDate, endDate) => {
-  let query = supabase
-    .from('finances')
-    .select('type, amount, category');
-
-  if (startDate) {
-    query = query.gte('payment_date', startDate);
-  }
-  if (endDate) {
-    query = query.lte('payment_date', endDate);
-  }
-
-  const { data, error } = await query;
-  if (error) throw error;
+  const rows = await fetchAll(() => {
+    let query = supabase.from('finances').select('type, amount, category, status');
+    if (startDate) query = query.gte('payment_date', startDate);
+    if (endDate) query = query.lte('payment_date', endDate);
+    return query;
+  });
+  const data = rows.filter((row) => row.status !== 'cancelled');
 
   let totalIncome = 0;
   let totalExpense = 0;
   let totalTransactions = 0;
   const categoryTotals = {};
 
-  for (const row of (data || [])) {
+  for (const row of data) {
     totalTransactions++;
     const amount = parseFloat(row.amount) || 0;
 
@@ -230,27 +225,17 @@ const getAllForExport = async (queryParams) => {
   const startDate = queryParams.start_date || null;
   const endDate = queryParams.end_date || null;
 
-  let query = supabase
-    .from('finances')
-    .select('type, category, amount, description, payment_date, payment_method, status')
-    .order('payment_date', { ascending: false });
-
-  if (search) {
-    query = query.or(`description.ilike.%${search}%,category.ilike.%${search}%`);
-  }
-  if (typeFilter) {
-    query = query.eq('type', typeFilter);
-  }
-  if (startDate) {
-    query = query.gte('payment_date', startDate);
-  }
-  if (endDate) {
-    query = query.lte('payment_date', endDate);
-  }
-
-  const { data, error } = await query;
-  if (error) throw error;
-  return data || [];
+  return fetchAll(() => {
+    let query = supabase
+      .from('finances')
+      .select('type, category, amount, description, payment_date, payment_method, status')
+      .order('payment_date', { ascending: false });
+    if (search) query = query.or(`description.ilike.%${search}%,category.ilike.%${search}%`);
+    if (typeFilter) query = query.eq('type', typeFilter);
+    if (startDate) query = query.gte('payment_date', startDate);
+    if (endDate) query = query.lte('payment_date', endDate);
+    return query;
+  });
 };
 
 module.exports = {

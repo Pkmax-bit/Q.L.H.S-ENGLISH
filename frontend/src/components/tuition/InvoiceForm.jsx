@@ -6,7 +6,7 @@ import Button from '../common/Button'
 import { ToastContext } from '../../context/ToastContext'
 import tuitionService from '../../services/tuition.service'
 import { formatCurrency } from '../../utils/formatCurrency'
-import { toInputDate } from '../../utils/formatDate'
+import { toInputDate, localIso } from '../../utils/formatDate'
 import { resolveUploadUrl } from '../../utils/uploadUrl'
 
 // Helpers
@@ -577,7 +577,7 @@ function buildInitialItems({ feePolicy, feeAmount, className, defaultYearMonth }
 }
 
 function todayYM() {
-  return new Date().toISOString().slice(0, 7)
+  return localIso().slice(0, 7)
 }
 
 function nextMonth(ym) {

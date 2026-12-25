@@ -1,4 +1,5 @@
 const { supabase } = require('../config/database');
+const { vnDate } = require('../utils/vnDate');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
 
 async function enrichScheduleRows(rows) {
@@ -75,6 +76,19 @@ async function enrichScheduleRows(rows) {
     };
   });
 }
+
+const MAX_SESSIONS = 500;
+
+const later = (a, b) => (a > b ? a : b);
+const earlier = (a, b) => (a < b ? a : b);
+const day = (value, fallback) => (value ? String(value).slice(0, 10) : fallback);
+
+/** Khoảng ngày ca học thật sự diễn ra: phần chung giữa ca và lớp, thiếu ngày là không giới hạn. */
+const activeRange = (slot, cls) => ({
+  from: later(day(slot.start_date, ''), day(cls?.start_date, '')),
+  to: earlier(day(slot.end_date, '9999-12-31'), day(cls?.end_date, '9999-12-31')),
+});
+const sameDates = (a, b) => a.from <= b.to && b.from <= a.to;
 
 const getAll = async (queryParams, currentUser = null) => {
   const { page, limit, offset, sortBy, sortOrder, search } = parsePagination(queryParams);
@@ -176,9 +190,11 @@ const create = async (data) => {
   const { class_id, day_of_week, start_time, end_time, room_id, is_active, start_date, end_date } = data;
 
   // Check for conflicts
-  const conflicts = await checkScheduleConflict(room_id, class_id, day_of_week, start_time, end_time);
+  const conflicts = await checkScheduleConflict({
+    room_id, class_id, day_of_week, start_time, end_time, start_date, end_date,
+  });
   if (conflicts.length > 0) {
-    throw { statusCode: 409, message: 'Schedule conflict detected', data: { conflicts } };
+    throw { statusCode: 409, message: conflicts[0].message, data: { conflicts } };
   }
 
   const { data: row, error } = await supabase
@@ -203,32 +219,6 @@ const create = async (data) => {
 const update = async (id, data) => {
   const { class_id, day_of_week, start_time, end_time, room_id, is_active } = data;
 
-  // If time/room related fields changed, check for conflicts
-  if (room_id !== undefined || day_of_week !== undefined || start_time !== undefined || end_time !== undefined) {
-    const { data: current, error: currentError } = await supabase
-      .from('schedules')
-      .select('*')
-      .eq('id', id)
-      .single();
-
-    if (currentError || !current) {
-      throw { statusCode: 404, message: 'Schedule not found' };
-    }
-
-    const conflicts = await checkScheduleConflict(
-      room_id !== undefined ? room_id : current.room_id,
-      class_id !== undefined ? class_id : current.class_id,
-      day_of_week !== undefined ? day_of_week : current.day_of_week,
-      start_time !== undefined ? start_time : current.start_time,
-      end_time !== undefined ? end_time : current.end_time,
-      id
-    );
-
-    if (conflicts.length > 0) {
-      throw { statusCode: 409, message: 'Schedule conflict detected', data: { conflicts } };
-    }
-  }
-
   const updateObj = {};
   if (class_id !== undefined) updateObj.class_id = class_id;
   if (day_of_week !== undefined) updateObj.day_of_week = day_of_week;
@@ -238,6 +228,22 @@ const update = async (id, data) => {
   if (is_active !== undefined) updateObj.is_active = is_active;
   if (data.start_date !== undefined) updateObj.start_date = data.start_date;
   if (data.end_date !== undefined) updateObj.end_date = data.end_date;
+
+  const { data: current, error: currentError } = await supabase
+    .from('schedules')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (currentError) throw currentError;
+  if (!current) return null;
+
+  const next = { ...current, ...updateObj };
+  if (next.is_active !== false) {
+    const conflicts = await checkScheduleConflict(next, id);
+    if (conflicts.length > 0) {
+      throw { statusCode: 409, message: conflicts[0].message, data: { conflicts } };
+    }
+  }
   updateObj.updated_at = new Date().toISOString();
 
   const { data: row, error } = await supabase
@@ -276,10 +282,23 @@ const remove = async (id) => {
  * 1. ROOM conflict: same room + same day + overlapping time
  * 2. TEACHER conflict: same teacher (via class.teacher_id) + same day + overlapping time
  *    → one teacher cannot teach two classes at the same time on the same day
- * 3. OK: different teacher + different room + same time + same day → allowed
+ * 3. Ca chỉ trùng nhau khi khoảng ngày học cũng giao nhau (lớp đã kết thúc không giữ phòng)
+ * 4. OK: different teacher + different room + same time + same day → allowed
  */
-const checkScheduleConflict = async (roomId, classId, dayOfWeek, startTime, endTime, excludeId = null) => {
+const checkScheduleConflict = async (slot, excludeId = null) => {
+  const { room_id: roomId, class_id: classId, day_of_week: dayOfWeek, start_time: startTime, end_time: endTime } = slot;
+  if (!(String(startTime).slice(0, 5) < String(endTime).slice(0, 5))) {
+    throw { statusCode: 400, message: 'Giờ kết thúc phải sau giờ bắt đầu' };
+  }
+
   const conflicts = [];
+  const { data: targetClass, error: classErr } = await supabase
+    .from('classes')
+    .select('teacher_id, name, start_date, end_date')
+    .eq('id', classId)
+    .maybeSingle();
+  if (classErr) throw classErr;
+  const range = activeRange(slot, targetClass);
   const dayNames = { 0: 'CN', 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7' };
 
   // 1. Room conflict
@@ -298,7 +317,8 @@ const checkScheduleConflict = async (roomId, classId, dayOfWeek, startTime, endT
     const { data: roomConflicts, error } = await query;
     if (error) throw error;
 
-    const enriched = await enrichScheduleRows(roomConflicts || []);
+    const enriched = (await enrichScheduleRows(roomConflicts || [])).filter((s) => sameDates(range,
+      activeRange(s, { start_date: s.class_start_date, end_date: s.class_end_date })));
 
     if (enriched.length > 0) {
       for (const rc of enriched) {
@@ -311,31 +331,23 @@ const checkScheduleConflict = async (roomId, classId, dayOfWeek, startTime, endT
     }
   }
 
-  // 2. Teacher conflict — get teacher_id of the class being scheduled
+  // 2. Teacher conflict
   if (classId) {
-    const { data: targetClass } = await supabase
-      .from('classes')
-      .select('teacher_id, name')
-      .eq('id', classId)
-      .single();
-
     if (targetClass?.teacher_id) {
-      // Find all other classes taught by same teacher
-      const { data: teacherClasses } = await supabase
+      // Tính cả chính lớp này: một lớp không thể học hai ca cùng giờ
+      const { data: teacherClasses, error: tcErr } = await supabase
         .from('classes')
-        .select('id, name')
-        .eq('teacher_id', targetClass.teacher_id)
-        .neq('id', classId);
+        .select('id, name, start_date, end_date')
+        .eq('teacher_id', targetClass.teacher_id);
+      if (tcErr) throw tcErr;
 
       if (teacherClasses && teacherClasses.length > 0) {
-        const otherClassIds = teacherClasses.map(c => c.id);
-        const classNameMap = {};
-        teacherClasses.forEach(c => { classNameMap[c.id] = c.name; });
+        const classMap = new Map(teacherClasses.map((c) => [c.id, c]));
 
         let query = supabase
           .from('schedules')
           .select('*')
-          .in('class_id', otherClassIds)
+          .in('class_id', [...classMap.keys()])
           .eq('day_of_week', dayOfWeek)
           .lt('start_time', endTime)
           .gt('end_time', startTime)
@@ -343,10 +355,12 @@ const checkScheduleConflict = async (roomId, classId, dayOfWeek, startTime, endT
 
         if (excludeId) query = query.neq('id', excludeId);
 
-        const { data: teacherConflicts, error: tErr } = await query;
+        const { data: sameTime, error: tErr } = await query;
         if (tErr) throw tErr;
+        const teacherConflicts = (sameTime || [])
+          .filter((s) => sameDates(range, activeRange(s, classMap.get(s.class_id))));
 
-        if (teacherConflicts && teacherConflicts.length > 0) {
+        if (teacherConflicts.length > 0) {
           // Get teacher name
           const { data: teacherProfile } = await supabase
             .from('profiles')
@@ -359,7 +373,7 @@ const checkScheduleConflict = async (roomId, classId, dayOfWeek, startTime, endT
           for (const tc of teacherConflicts) {
             conflicts.push({
               type: 'teacher',
-              message: `${teacherName} đã có lịch dạy "${classNameMap[tc.class_id] || '?'}" vào ${dayNames[dayOfWeek]} ${tc.start_time?.substring(0,5)}-${tc.end_time?.substring(0,5)}`,
+              message: `${teacherName} đã có lịch dạy "${classMap.get(tc.class_id)?.name || '?'}" vào ${dayNames[dayOfWeek]} ${tc.start_time?.substring(0,5)}-${tc.end_time?.substring(0,5)}`,
               schedule: tc,
             });
           }
@@ -387,7 +401,10 @@ const getConflictPreview = async (dayOfWeek, startTime, endTime) => {
 
   if (error) throw error;
 
-  const enriched = await enrichScheduleRows(data || []);
+  // Lớp đã kết thúc không còn giữ phòng hay giáo viên
+  const today = vnDate();
+  const enriched = (await enrichScheduleRows(data || []))
+    .filter((s) => activeRange(s, { end_date: s.class_end_date }).to >= today);
 
   const classIds = [...new Set(enriched.map((s) => s.class_id).filter(Boolean))];
   let teacherIdByClass = {};
@@ -418,9 +435,10 @@ const getConflictPreview = async (dayOfWeek, startTime, endTime) => {
  * end_date is calculated by generating all session dates and taking the last one.
  */
 const bulkCreate = async (data) => {
-  const { class_id, room_id, days_of_week, start_time, end_time, start_date, end_date, sessions_count } = data;
+  const { class_id, room_id, start_time, end_time, start_date, end_date, sessions_count } = data;
+  const days_of_week = Array.isArray(data.days_of_week) ? [...new Set(data.days_of_week.map(Number))] : [];
 
-  if (!days_of_week || !Array.isArray(days_of_week) || days_of_week.length === 0) {
+  if (days_of_week.length === 0) {
     throw { statusCode: 400, message: 'Phải chọn ít nhất 1 ngày trong tuần' };
   }
 
@@ -428,10 +446,13 @@ const bulkCreate = async (data) => {
   let calculatedEndDate = end_date || null;
   if (start_date && sessions_count && !end_date) {
     const count = Number(sessions_count);
+    if (!Number.isInteger(count) || count < 1 || count > MAX_SESSIONS) {
+      throw { statusCode: 400, message: `Số buổi phải từ 1 đến ${MAX_SESSIONS}` };
+    }
     const jsDays = new Set(days_of_week);
     const dates = [];
     const current = new Date(start_date + 'T12:00:00');
-    for (let i = 0; i < 365 && dates.length < count; i++) {
+    for (let i = 0; i < count * 7 && dates.length < count; i++) {
       if (jsDays.has(current.getDay())) {
         dates.push(new Date(current));
       }
@@ -446,7 +467,9 @@ const bulkCreate = async (data) => {
   const rows = [];
   for (const day of days_of_week) {
     // Check conflicts for each day
-    const conflicts = await checkScheduleConflict(room_id, class_id, day, start_time, end_time);
+    const conflicts = await checkScheduleConflict({
+      room_id, class_id, day_of_week: day, start_time, end_time, start_date, end_date: calculatedEndDate,
+    });
     if (conflicts.length > 0) {
       const dayNames = { 0: 'CN', 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7' };
       throw {

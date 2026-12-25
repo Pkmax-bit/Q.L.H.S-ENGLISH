@@ -384,7 +384,8 @@ const saveAttendance = async (sessionId, payload, user) => {
   }
   if (payload.mark_completed !== false) sessionUpdate.status = 'completed';
 
-  await supabase.from('class_sessions').update(sessionUpdate).eq('id', sessionId);
+  const { error: sessionErr } = await supabase.from('class_sessions').update(sessionUpdate).eq('id', sessionId);
+  if (sessionErr) throw sessionErr;
 
   // Tự sinh khoản chi GV theo buổi nếu có cấu hình
   try {

@@ -15,6 +15,7 @@ import { useFetch } from '../hooks/useFetch'
 import { useAuth } from '../hooks/useAuth'
 import { ToastContext } from '../context/ToastContext'
 import classesService from '../services/classes.service'
+import { localIso } from '../utils/formatDate'
 
 const ALL_TABS = [
   { key: 'overview', label: 'Tổng quan', icon: Info },
@@ -110,7 +111,7 @@ export default function ClassDetailPage() {
   const studentCount = students?.length ?? 0
   const startPassed =
     classInfo.start_date &&
-    String(classInfo.start_date).slice(0, 10) <= new Date().toISOString().slice(0, 10)
+    String(classInfo.start_date).slice(0, 10) <= localIso().slice(0, 10)
   const canEndClass =
     !isStudent &&
     classInfo.status === 'active' &&

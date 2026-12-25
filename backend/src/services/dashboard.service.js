@@ -1,18 +1,17 @@
 const { supabase } = require('../config/database');
+const fetchAll = require('../utils/fetchAll');
+const { vnDate } = require('../utils/vnDate');
+const { dueTime } = require('../utils/deadline');
+const { monthRange } = require('../utils/scheduleSessions');
 const { toDateKey, buildStreakPayload } = require('../utils/streak');
 
 async function fetchYearRevenueChart() {
-  const year = new Date().getFullYear();
-  const start = `${year}-01-01`;
-  const end = `${year + 1}-01-01`;
-
-  const { data, error } = await supabase
+  const year = vnDate().slice(0, 4);
+  const data = await fetchAll(() => supabase
     .from('finances')
-    .select('type, amount, payment_date')
-    .gte('payment_date', start)
-    .lt('payment_date', end);
-
-  if (error) throw error;
+    .select('type, amount, payment_date, status')
+    .gte('payment_date', `${year}-01-01`)
+    .lte('payment_date', `${year}-12-31`));
 
   const chart = Array.from({ length: 12 }, (_, i) => ({
     month: i + 1,
@@ -20,8 +19,9 @@ async function fetchYearRevenueChart() {
     expense: 0,
   }));
 
-  for (const row of data || []) {
-    const month = new Date(row.payment_date).getMonth();
+  for (const row of data) {
+    if (row.status === 'cancelled') continue;
+    const month = Number(row.payment_date.slice(5, 7)) - 1;
     const amount = parseFloat(row.amount) || 0;
     if (row.type === 'income') chart[month].income += amount;
     else chart[month].expense += amount;
@@ -31,9 +31,7 @@ async function fetchYearRevenueChart() {
 }
 
 const getStats = async () => {
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
-  const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().split('T')[0];
+  const month = monthRange(vnDate().slice(0, 7));
 
   const [
     studentsResult,
@@ -41,7 +39,7 @@ const getStats = async () => {
     classesResult,
     subjectsResult,
     facilitiesResult,
-    financesMonthRes,
+    monthFinances,
     pendingEnrollRes,
     revenueChart,
   ] = await Promise.all([
@@ -50,7 +48,8 @@ const getStats = async () => {
     supabase.from('classes').select('id', { count: 'exact', head: true }).eq('status', 'active'),
     supabase.from('subjects').select('id', { count: 'exact', head: true }).eq('is_active', true),
     supabase.from('facilities').select('id', { count: 'exact', head: true }),
-    supabase.from('finances').select('type, amount').gte('payment_date', startOfMonth).lt('payment_date', startOfNextMonth),
+    fetchAll(() => supabase.from('finances').select('type, amount, status')
+      .gte('payment_date', month.period_start).lte('payment_date', month.period_end)),
     supabase.from('enrollment_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     fetchYearRevenueChart(),
   ]);
@@ -58,11 +57,11 @@ const getStats = async () => {
   for (const r of [studentsResult, teachersResult, classesResult, subjectsResult, facilitiesResult, pendingEnrollRes]) {
     if (r.error) throw r.error;
   }
-  if (financesMonthRes.error) throw financesMonthRes.error;
 
   let monthlyIncome = 0;
   let monthlyExpense = 0;
-  for (const row of financesMonthRes.data || []) {
+  for (const row of monthFinances) {
+    if (row.status === 'cancelled') continue;
     const amount = parseFloat(row.amount) || 0;
     if (row.type === 'income') monthlyIncome += amount;
     else monthlyExpense += amount;
@@ -335,9 +334,10 @@ async function getStudentDashboard(studentId) {
         subMap[s.assignment_id] = s;
       }
 
-      completedAssignments = (subs || []).filter(
-        (s) => s.status === 'submitted' || s.status === 'graded'
-      ).length;
+      // Một bài làm nhiều lượt vẫn chỉ là một bài đã nộp
+      completedAssignments = new Set((subs || [])
+        .filter((s) => s.status === 'submitted' || s.status === 'graded')
+        .map((s) => s.assignment_id)).size;
       todoAssignments = totalAssignments - completedAssignments;
 
       for (const s of subs || []) {
@@ -348,9 +348,8 @@ async function getStudentDashboard(studentId) {
       }
       if (gradedCount > 0) avgScore = (totalScore / gradedCount).toFixed(1);
 
-      const now = new Date();
       upcomingDeadlines = (assignments || [])
-        .filter((a) => a.due_date && new Date(a.due_date) > now && !subMap[a.id])
+        .filter((a) => a.due_date && dueTime(a.due_date) > Date.now() && !subMap[a.id])
         .sort((a, b) => new Date(a.due_date) - new Date(b.due_date))
         .slice(0, 5)
         .map((a) => ({ id: a.id, title: a.title, due_date: a.due_date }));

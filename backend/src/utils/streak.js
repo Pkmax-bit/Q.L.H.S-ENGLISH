@@ -1,3 +1,5 @@
+const { vnDate } = require('./vnDate');
+
 /**
  * Tính chuỗi ngày học tập liên tiếp từ danh sách ngày có hoạt động (YYYY-MM-DD).
  * Quy ước: nếu hôm nay chưa học nhưng hôm qua có → chuỗi vẫn còn (grace 1 ngày).
@@ -6,7 +8,7 @@ function toDateKey(isoOrDate) {
   if (!isoOrDate) return null;
   const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toISOString().slice(0, 10);
+  return vnDate(d);
 }
 
 function addDays(dateKey, delta) {

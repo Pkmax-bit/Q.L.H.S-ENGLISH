@@ -35,12 +35,12 @@ function parseLocalDate(str) {
 
 function generateSessionDates(startDateStr, daysOfWeek, sessionsCount) {
   if (!startDateStr || !daysOfWeek.length || !sessionsCount) return []
-  const count = Number(sessionsCount)
+  const count = Math.min(Number(sessionsCount), 500)
   if (count <= 0) return []
   const jsDays = new Set(daysOfWeek)
   const dates = []
   const current = parseLocalDate(startDateStr)
-  for (let i = 0; i < 365 && dates.length < count; i++) {
+  for (let i = 0; i < count * 7 && dates.length < count; i++) {
     if (jsDays.has(current.getDay())) {
       dates.push(new Date(current.getFullYear(), current.getMonth(), current.getDate()))
     }
@@ -124,7 +124,7 @@ export default function ScheduleForm({
           const res = await schedulesService.getConflictPreview({
             day_of_week: day, start_time: form.start_time, end_time: form.end_time,
           })
-          const items = res.data || res
+          const items = res.data?.data
           if (Array.isArray(items)) {
             items.forEach(s => { if (!allConflicts.find(x => x.id === s.id)) allConflicts.push(s) })
           }
@@ -204,7 +204,7 @@ export default function ScheduleForm({
           start_date: form.start_date, sessions_count: Number(form.sessions_count),
         }
         const result = await schedulesService.bulkCreate(payload)
-        const created = result.data?.created || result.created || form.days_of_week.length
+        const created = result.data?.data?.created || form.days_of_week.length
         success(`Đã tạo ${created} lịch học`)
         onSuccess()
       } catch (err) {
@@ -260,7 +260,7 @@ export default function ScheduleForm({
   const roomConflict = form.room_id && conflictData.some(s => s.room_id === form.room_id && s.id !== schedule?.id)
   // Check if selected class's teacher has conflict
   const teacherConflict = selectedClass?.teacher_id && conflictData.some(s =>
-    s.teacher_id === selectedClass.teacher_id && s.class_id !== form.class_id && s.id !== schedule?.id
+    s.teacher_id === selectedClass.teacher_id && s.id !== schedule?.id
   )
 
   return (
@@ -446,7 +446,7 @@ export default function ScheduleForm({
                 {conflictData.map(s => {
                   const dayMap = { 0: 'CN', 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7' }
                   const isRoomConflict = form.room_id && s.room_id === form.room_id
-                  const isTeacherConflict = selectedClass?.teacher_id && s.teacher_id === selectedClass.teacher_id && s.class_id !== form.class_id
+                  const isTeacherConflict = selectedClass?.teacher_id && s.teacher_id === selectedClass.teacher_id
                   const isSelf = s.id === schedule?.id
 
                   if (isSelf) return null

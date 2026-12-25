@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { BadgeCheck, CalendarDays, Star, StickyNote } from 'lucide-react'
 import clsx from 'clsx'
-import { DAY_SHORT, colorClasses, formatMoney, formatShortDate } from '../../lib/bookingUtils'
+import { DAY_SHORT, addDaysIso, colorClasses, formatMoney, formatShortDate } from '../../lib/bookingUtils'
 
 /**
  * Tuần đang xem dưới dạng DANH SÁCH: mỗi ngày một nhóm, mỗi buổi một dòng.
@@ -27,15 +27,7 @@ export default function BookingListView({
   // Gom theo ngày rồi sắp theo giờ. Dữ liệu từ server đã sắp theo ngày nhưng
   // không theo giờ, mà danh sách đọc theo thứ tự thời gian mới có nghĩa.
   const groups = useMemo(() => {
-    const days = []
-    const base = weekStart ? new Date(`${weekStart}T00:00:00`) : null
-    if (base) {
-      for (let i = 0; i < 7; i += 1) {
-        const d = new Date(base)
-        d.setDate(d.getDate() + i)
-        days.push(d.toISOString().slice(0, 10))
-      }
-    }
+    const days = weekStart ? Array.from({ length: 7 }, (_, i) => addDaysIso(weekStart, i)) : []
     // Server trả buổi của CẢ BẢNG (4 tuần) để lưới đổi tuần không phải gọi
     // lại; danh sách thì chỉ in đúng tuần đang xem, nên bỏ ngày ngoài khung.
     const byDate = new Map(days.map((d) => [d, []]))

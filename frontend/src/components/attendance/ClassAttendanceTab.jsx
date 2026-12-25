@@ -10,7 +10,7 @@ import ConfirmDialog from '../common/ConfirmDialog'
 import { ToastContext } from '../../context/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
 import attendanceService from '../../services/attendance.service'
-import { formatDate } from '../../utils/formatDate'
+import { formatDate, localIso } from '../../utils/formatDate'
 
 const SESSION_STATUS_OPTIONS = [
   { value: 'scheduled', label: 'Chưa học' },
@@ -33,9 +33,9 @@ export default function ClassAttendanceTab({ classId, readOnly = false }) {
   const [from, setFrom] = useState(() => {
     const d = new Date()
     d.setDate(d.getDate() - 30)
-    return d.toISOString().slice(0, 10)
+    return localIso(d).slice(0, 10)
   })
-  const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10))
+  const [to, setTo] = useState(() => localIso().slice(0, 10))
   const [calendar, setCalendar] = useState(null)
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)

@@ -32,6 +32,11 @@ export function formatTime(dateStr) {
   })
 }
 
+/** Ngày giờ theo máy người dùng; toISOString() là giờ UTC nên lệch 7 tiếng, sáng sớm thì lùi cả ngày. */
+export function localIso(date = new Date()) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString()
+}
+
 export function toInputDate(dateStr) {
   if (!dateStr) return ''
   const d = new Date(dateStr)

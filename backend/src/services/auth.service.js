@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { supabase } = require('../config/database');
+const { normalizeEmail } = require('../utils/email');
 const jwtConfig = require('../config/jwt');
 
 const generateAccessToken = (user) => {
@@ -20,13 +21,18 @@ const generateRefreshToken = (user) => {
 };
 
 const login = async (email, password) => {
-  const normalizedEmail = String(email || '').trim().toLowerCase();
-
-  const { data: user, error } = await supabase
+  const typedEmail = String(email || '').trim();
+  const findByEmail = (value) => supabase
     .from('profiles')
     .select('id, email, password_hash, role, full_name, phone, avatar_url, is_active')
-    .eq('email', normalizedEmail)
+    .eq('email', value)
     .single();
+
+  let { data: user, error } = await findByEmail(normalizeEmail(typedEmail) || '');
+  // Tài khoản cũ có thể đã lưu email viết hoa
+  if (error?.code === 'PGRST116' && typedEmail !== typedEmail.toLowerCase()) {
+    ({ data: user, error } = await findByEmail(typedEmail));
+  }
 
   if (error) {
     const msg = error.message || '';
@@ -197,7 +203,8 @@ const changePassword = async (userId, currentPassword, newPassword) => {
 };
 
 const register = async (userData) => {
-  const { email, password, role, fullName, phone } = userData;
+  const { password, role, fullName, phone } = userData;
+  const email = normalizeEmail(userData.email);
 
   // Check if email exists
   const { data: existing } = await supabase

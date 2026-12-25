@@ -66,6 +66,7 @@ import { AuthContext } from '../context/AuthContext'
 import { ToastContext } from '../context/ToastContext'
 import classesService from '../services/classes.service'
 import facilitiesService from '../services/facilities.service'
+import { localIso } from '../utils/formatDate'
 
 const SECTIONS = [
   { key: 'overview', label: 'Tổng quan', icon: LayoutGrid },
@@ -478,7 +479,7 @@ function ClassOperationsPanel({
   const studentCount = overview?.students?.length ?? overview?.stats?.student_count ?? 0
   const startPassed =
     classInfo?.start_date &&
-    String(classInfo.start_date).slice(0, 10) <= new Date().toISOString().slice(0, 10)
+    String(classInfo.start_date).slice(0, 10) <= localIso().slice(0, 10)
   const canEndClass =
     has &&
     classInfo?.status === 'active' &&

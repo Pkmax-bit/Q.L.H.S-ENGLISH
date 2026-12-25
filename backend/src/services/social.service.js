@@ -1,6 +1,7 @@
 const path = require('path');
 const fs = require('fs');
 const { supabase } = require('../config/database');
+const { vnDate, vnDayStart } = require('../utils/vnDate');
 
 const UPLOAD_DIR = path.join(__dirname, '..', '..', process.env.UPLOAD_DIR || 'uploads', 'social');
 const MAX_BODY = 8000;
@@ -300,8 +301,7 @@ async function searchMembers(query, limit = 10, viewerRole = 'student') {
 }
 
 async function getFeedStats() {
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
+  const startOfDay = vnDayStart(vnDate());
 
   const [
     studentsResult,
@@ -313,7 +313,7 @@ async function getFeedStats() {
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student').eq('is_active', true),
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'teacher').eq('is_active', true),
     supabase.from('classes').select('id', { count: 'exact', head: true }).neq('status', 'archived'),
-    supabase.from('social_posts').select('id', { count: 'exact', head: true }).is('deleted_at', null).gte('created_at', startOfDay.toISOString()),
+    supabase.from('social_posts').select('id', { count: 'exact', head: true }).is('deleted_at', null).gte('created_at', startOfDay),
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true).in('role', ['teacher', 'student', 'admin']),
   ]);
 

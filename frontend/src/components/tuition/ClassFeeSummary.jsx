@@ -10,6 +10,7 @@ import GenerateInvoicesModal from './GenerateInvoicesModal'
 import { ToastContext } from '../../context/ToastContext'
 import tuitionService from '../../services/tuition.service'
 import { formatCurrency } from '../../utils/formatCurrency'
+import { localIso } from '../../utils/formatDate'
 
 const POLICY_LABELS = {
   per_class: 'Trọn gói',
@@ -19,7 +20,7 @@ const POLICY_LABELS = {
 
 export default function ClassFeeSummary() {
   const { error: showError } = useContext(ToastContext)
-  const [yearMonth, setYearMonth] = useState(new Date().toISOString().slice(0, 7))
+  const [yearMonth, setYearMonth] = useState(localIso().slice(0, 7))
   const [search, setSearch] = useState('')
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(false)

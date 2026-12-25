@@ -10,7 +10,7 @@ import { ToastContext } from '../../context/ToastContext'
 import teacherPayrollService from '../../services/teacherPayroll.service'
 import teachersService from '../../services/teachers.service'
 import { formatCurrency } from '../../utils/formatCurrency'
-import { formatDate } from '../../utils/formatDate'
+import { formatDate, localIso } from '../../utils/formatDate'
 
 export default function TeacherPayrollPanel() {
   const { success, error: showError } = useContext(ToastContext)
@@ -20,7 +20,7 @@ export default function TeacherPayrollPanel() {
     const d = new Date()
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
   })
-  const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10))
+  const [to, setTo] = useState(() => localIso().slice(0, 10))
   const [summary, setSummary] = useState(null)
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
