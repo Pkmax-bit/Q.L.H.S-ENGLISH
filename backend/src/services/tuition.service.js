@@ -1,5 +1,7 @@
 const { supabase } = require('../config/database');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
+const fetchAll = require('../utils/fetchAll');
+const { vnDate, vnDayStart } = require('../utils/vnDate');
 const { countInclusiveCalendarMonths } = require('../utils/tuitionMonths');
 const {
   countScheduledSessions,
@@ -143,6 +145,12 @@ const getInvoiceById = async (id) => {
   };
 };
 
+const invoiceTotal = (subtotal, discount) => {
+  const total = Number(subtotal) - Number(discount);
+  if (!(total >= 0)) throw { statusCode: 400, message: 'Giảm giá không được lớn hơn tiền học phí' };
+  return total;
+};
+
 const createInvoice = async (payload, createdBy) => {
   const {
     student_id, class_id, fee_policy, period_start, period_end,
@@ -150,7 +158,7 @@ const createInvoice = async (payload, createdBy) => {
     attachment_urls = [],
   } = payload;
 
-  const total = Number(subtotal) - Number(discount);
+  const total = invoiceTotal(subtotal, discount);
 
   // If items have explicit periods but invoice-level period not provided,
   // derive it from the items.
@@ -199,7 +207,10 @@ const createInvoice = async (payload, createdBy) => {
       attachment_urls: Array.isArray(it.attachment_urls) ? it.attachment_urls : [],
     }));
     const { error: itemsError } = await supabase.from('tuition_invoice_items').insert(itemRows);
-    if (itemsError) throw itemsError;
+    if (itemsError) {
+      await supabase.from('tuition_invoices').delete().eq('id', invoice.id);
+      throw itemsError;
+    }
   }
 
   return getInvoiceById(invoice.id);
@@ -212,12 +223,17 @@ const updateInvoice = async (id, payload) => {
 
   if (updateObj.subtotal !== undefined || updateObj.discount !== undefined) {
     const { data: current } = await supabase
-      .from('tuition_invoices').select('subtotal, discount, paid_amount').eq('id', id).single();
+      .from('tuition_invoices').select('subtotal, discount, paid_amount, status').eq('id', id).single();
     if (current) {
       const sub = updateObj.subtotal !== undefined ? Number(updateObj.subtotal) : Number(current.subtotal);
       const disc = updateObj.discount !== undefined ? Number(updateObj.discount) : Number(current.discount);
-      updateObj.total = sub - disc;
-      updateObj.balance = updateObj.total - Number(current.paid_amount || 0);
+      const paid = Number(current.paid_amount || 0);
+      updateObj.total = invoiceTotal(sub, disc);
+      updateObj.balance = updateObj.total - paid;
+      // Trigger chỉ tính lại trạng thái khi có thu tiền, nên đổi tổng tiền thì phải tính ở đây
+      if (updateObj.status === undefined && paid > 0 && current.status !== 'cancelled') {
+        updateObj.status = updateObj.balance > 0 ? 'partial' : 'paid';
+      }
     }
   }
   updateObj.updated_at = new Date().toISOString();
@@ -307,10 +323,29 @@ const generateInvoicesForClass = async (classId, yearMonth, createdBy) => {
     .eq('class_id', classId);
   if (enrollError) throw enrollError;
 
+  const invoices = await fetchAll(() => supabase
+    .from('tuition_invoices')
+    .select('student_id, period_start, period_end')
+    .eq('class_id', classId));
+  // Trọn gói chỉ thu một lần cho cả khóa; loại khác thì mỗi tháng một lần
+  const billedIds = new Set(invoices
+    .filter((inv) => cls.fee_policy === 'per_class' || invoiceOverlapsPeriod(inv, period_start, period_end))
+    .map((inv) => inv.student_id));
+  const classEnded = cls.fee_policy !== 'per_class' && cls.end_date && String(cls.end_date).slice(0, 10) < period_start;
+
   const created = [];
   const skipped = [];
 
   for (const enr of (enrollments || [])) {
+    if (billedIds.has(enr.student_id)) {
+      skipped.push({ student_id: enr.student_id, reason: 'already_exists' });
+      continue;
+    }
+    if (classEnded) {
+      skipped.push({ student_id: enr.student_id, reason: 'class_ended' });
+      continue;
+    }
+
     let unitPrice = Number(cls.fee_amount || 0);
     let qty = 1;
     let description = `Học phí lớp ${cls.name} - ${yearMonth}`;
@@ -339,20 +374,6 @@ const generateInvoicesForClass = async (classId, yearMonth, createdBy) => {
     }
 
     const subtotal = qty * unitPrice;
-
-    // Check duplicate
-    const { data: existing } = await supabase
-      .from('tuition_invoices')
-      .select('id')
-      .eq('student_id', enr.student_id)
-      .eq('class_id', classId)
-      .eq('period_start', period_start)
-      .maybeSingle();
-
-    if (existing) {
-      skipped.push({ student_id: enr.student_id, reason: 'already_exists' });
-      continue;
-    }
 
     try {
       const inv = await createInvoice({
@@ -398,7 +419,7 @@ const generateMonthlyInvoices = async (yearMonth, createdBy) => {
 const recordPayment = async (invoiceId, payload, collectedBy) => {
   const { data: invoice, error: invError } = await supabase
     .from('tuition_invoices')
-    .select('id, balance, status, student_id, class_id')
+    .select('id, total, balance, status, student_id, class_id')
     .eq('id', invoiceId)
     .single();
   if (invError) {
@@ -426,7 +447,7 @@ const recordPayment = async (invoiceId, payload, collectedBy) => {
       description: payload.note || `Thu học phí - HĐ ${invoiceId.slice(0, 8)}`,
       reference_type: 'tuition_invoice',
       reference_id: invoiceId,
-      payment_date: payload.paid_at ? payload.paid_at.slice(0, 10) : new Date().toISOString().slice(0, 10),
+      payment_date: vnDate(payload.paid_at || undefined),
       payment_method: payload.payment_method || 'cash',
       status: 'completed',
       created_by: collectedBy,
@@ -455,6 +476,14 @@ const recordPayment = async (invoiceId, payload, collectedBy) => {
     // Rollback ledger entry
     await supabase.from('finances').delete().eq('id', financeRow.id);
     throw payErr;
+  }
+
+  // Hai người cùng thu một lúc đều qua được bước xem số còn lại, nên cộng lại sau khi ghi
+  const { data: paid, error: paidErr } = await supabase
+    .from('tuition_payments').select('amount').eq('invoice_id', invoiceId);
+  if (paidErr || paid.reduce((sum, p) => sum + Number(p.amount), 0) > Number(invoice.total) + 0.0001) {
+    await removePayment(paymentRow.id);
+    throw paidErr || new Error('Hóa đơn vừa được thu ở nơi khác, hãy tải lại trang rồi thu tiếp');
   }
 
   return {
@@ -492,25 +521,24 @@ const getReceivablesReport = async (queryParams) => {
   const periodStart = queryParams.period_start || null;
   const periodEnd = queryParams.period_end || null;
 
-  let query = supabase
-    .from('tuition_invoices')
-    .select(`
-      id, invoice_no, student_id, class_id, period_start, period_end,
-      due_date, total, paid_amount, balance, status,
-      student:profiles!tuition_invoices_student_id_fkey(id, full_name),
-      class:classes!tuition_invoices_class_id_fkey(id, name)
-    `);
+  const data = await fetchAll(() => {
+    let query = supabase
+      .from('tuition_invoices')
+      .select(`
+        id, invoice_no, student_id, class_id, period_start, period_end,
+        due_date, total, paid_amount, balance, status,
+        student:profiles!tuition_invoices_student_id_fkey(id, full_name),
+        class:classes!tuition_invoices_class_id_fkey(id, name)
+      `)
+      .neq('status', 'cancelled');
+    if (classId) query = query.eq('class_id', classId);
+    if (studentId) query = query.eq('student_id', studentId);
+    if (periodStart) query = query.gte('period_start', periodStart);
+    if (periodEnd) query = query.lte('period_end', periodEnd);
+    return query;
+  });
 
-  if (classId) query = query.eq('class_id', classId);
-  if (studentId) query = query.eq('student_id', studentId);
-  if (periodStart) query = query.gte('period_start', periodStart);
-  if (periodEnd) query = query.lte('period_end', periodEnd);
-  query = query.neq('status', 'cancelled');
-
-  const { data, error } = await query;
-  if (error) throw error;
-
-  const today = new Date().toISOString().slice(0, 10);
+  const today = vnDate();
   let totalAmount = 0;
   let totalPaid = 0;
   let totalOutstanding = 0;
@@ -562,22 +590,20 @@ const getStudentsReceivables = async (queryParams) => {
   const overdueOnly =
     queryParams.overdue_only === 'true' || queryParams.overdue_only === true;
 
-  let query = supabase
-    .from('tuition_invoices')
-    .select(`
-      id, invoice_no, student_id, class_id, balance, due_date, status,
-      student:profiles!tuition_invoices_student_id_fkey(id, full_name, email, phone),
-      class:classes!tuition_invoices_class_id_fkey(id, name)
-    `)
-    .neq('status', 'cancelled')
-    .gt('balance', 0);
+  const data = await fetchAll(() => {
+    const query = supabase
+      .from('tuition_invoices')
+      .select(`
+        id, invoice_no, student_id, class_id, balance, due_date, status,
+        student:profiles!tuition_invoices_student_id_fkey(id, full_name, email, phone),
+        class:classes!tuition_invoices_class_id_fkey(id, name)
+      `)
+      .neq('status', 'cancelled')
+      .gt('balance', 0);
+    return classId ? query.eq('class_id', classId) : query;
+  });
 
-  if (classId) query = query.eq('class_id', classId);
-
-  const { data, error } = await query;
-  if (error) throw error;
-
-  const today = new Date().toISOString().slice(0, 10);
+  const today = vnDate();
   const byStudent = new Map();
 
   for (const r of data || []) {
@@ -646,17 +672,17 @@ const getRevenueReport = async (queryParams) => {
   const startDate = queryParams.start_date || null;
   const endDate = queryParams.end_date || null;
 
-  let query = supabase
-    .from('tuition_payments')
-    .select(`
-      amount, paid_at, payment_method,
-      invoice:tuition_invoices!tuition_payments_invoice_id_fkey(class_id, class:classes!tuition_invoices_class_id_fkey(id, name))
-    `);
-  if (startDate) query = query.gte('paid_at', startDate);
-  if (endDate) query = query.lte('paid_at', endDate + 'T23:59:59');
-
-  const { data, error } = await query;
-  if (error) throw error;
+  const data = await fetchAll(() => {
+    let query = supabase
+      .from('tuition_payments')
+      .select(`
+        amount, paid_at, payment_method,
+        invoice:tuition_invoices!tuition_payments_invoice_id_fkey(class_id, class:classes!tuition_invoices_class_id_fkey(id, name))
+      `);
+    if (startDate) query = query.gte('paid_at', vnDayStart(startDate));
+    if (endDate) query = query.lt('paid_at', vnDayStart(endDate, 1));
+    return query;
+  });
 
   let total = 0;
   const byMonth = {};
@@ -666,7 +692,7 @@ const getRevenueReport = async (queryParams) => {
   for (const p of (data || [])) {
     const amt = Number(p.amount) || 0;
     total += amt;
-    const ym = (p.paid_at || '').slice(0, 7);
+    const ym = vnDate(p.paid_at).slice(0, 7);
     byMonth[ym] = (byMonth[ym] || 0) + amt;
 
     const className = p.invoice?.class?.name || 'Khác';
@@ -699,8 +725,10 @@ const getStudentLedger = async (studentId) => {
   let totalPaid = 0;
   const list = [];
   for (const inv of (invoices || [])) {
-    totalAmount += Number(inv.total) || 0;
-    totalPaid += Number(inv.paid_amount) || 0;
+    if (inv.status !== 'cancelled') {
+      totalAmount += Number(inv.total) || 0;
+      totalPaid += Number(inv.paid_amount) || 0;
+    }
     const { class: cls, ...rest } = inv;
     list.push({ ...rest, class_name: cls?.name || null });
   }
@@ -737,30 +765,28 @@ const getClassesSummary = async (queryParams) => {
   if (classIds.length === 0) return [];
 
   // Enrollment counts
-  const { data: enrollments, error: enrErr } = await supabase
+  const enrollments = await fetchAll(() => supabase
     .from('class_students')
     .select('class_id, student_id')
-    .in('class_id', classIds);
-  if (enrErr) throw enrErr;
+    .in('class_id', classIds));
   const enrollByClass = {};
   for (const e of (enrollments || [])) {
     (enrollByClass[e.class_id] ||= new Set()).add(e.student_id);
   }
 
   // Invoices for these classes (optionally filtered by period)
-  let invQuery = supabase
-    .from('tuition_invoices')
-    .select('id, class_id, student_id, total, paid_amount, balance, status, period_start, period_end, due_date')
-    .in('class_id', classIds)
-    .neq('status', 'cancelled');
-  if (yearMonth && /^\d{4}-\d{2}$/.test(yearMonth)) {
+  const invoices = await fetchAll(() => {
+    const invQuery = supabase
+      .from('tuition_invoices')
+      .select('id, class_id, student_id, total, paid_amount, balance, status, period_start, period_end, due_date')
+      .in('class_id', classIds)
+      .neq('status', 'cancelled');
+    if (!/^\d{4}-\d{2}$/.test(yearMonth || '')) return invQuery;
     const { period_start, period_end } = monthRange(yearMonth);
-    invQuery = invQuery.gte('period_start', period_start).lte('period_end', period_end);
-  }
-  const { data: invoices, error: invErr } = await invQuery;
-  if (invErr) throw invErr;
+    return invQuery.gte('period_start', period_start).lte('period_end', period_end);
+  });
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = vnDate();
   const invByClassStudent = {};
   const byClass = {};
   for (const inv of (invoices || [])) {
@@ -885,7 +911,7 @@ function maxDateStr(a, b) {
 }
 
 function todayDateStr() {
-  return new Date().toISOString().slice(0, 10);
+  return vnDate();
 }
 
 /** Ngày cuối kỳ tính phí “cả khóa”: ngày kết thúc lớp hoặc hôm nay nếu chưa có kết thúc */

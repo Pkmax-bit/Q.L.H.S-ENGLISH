@@ -5,6 +5,7 @@ import Input from '../common/Input'
 import Button from '../common/Button'
 import { ToastContext } from '../../context/ToastContext'
 import tuitionService from '../../services/tuition.service'
+import { localIso } from '../../utils/formatDate'
 
 export default function GenerateInvoicesModal({
   isOpen, onClose, classes = [], onSuccess, defaultClassId = '',
@@ -13,7 +14,7 @@ export default function GenerateInvoicesModal({
   const [form, setForm] = useState({
     mode: 'class',
     class_id: defaultClassId || '',
-    year_month: new Date().toISOString().slice(0, 7),
+    year_month: localIso().slice(0, 7),
   })
   const [loading, setLoading] = useState(false)
 
@@ -22,7 +23,7 @@ export default function GenerateInvoicesModal({
       setForm((f) => ({
         ...f,
         class_id: defaultClassId || f.class_id,
-        year_month: new Date().toISOString().slice(0, 7),
+        year_month: localIso().slice(0, 7),
       }))
     }
   }, [isOpen, defaultClassId])

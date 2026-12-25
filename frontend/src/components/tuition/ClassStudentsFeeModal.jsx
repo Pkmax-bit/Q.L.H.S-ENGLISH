@@ -14,7 +14,7 @@ import { ToastContext } from '../../context/ToastContext'
 import tuitionService from '../../services/tuition.service'
 import classesService from '../../services/classes.service'
 import { formatCurrency } from '../../utils/formatCurrency'
-import { formatDate } from '../../utils/formatDate'
+import { formatDate, localIso } from '../../utils/formatDate'
 
 export default function ClassStudentsFeeModal({ isOpen, classInfo, yearMonth, onClose, onChanged }) {
   const { success, error: showError } = useContext(ToastContext)
@@ -349,7 +349,7 @@ function StudentRow({ row, onPay, onView, onCreate, onEdit, onDelete }) {
         <div className="mt-2 space-y-1">
           {row.invoices.map((inv) => {
             const canPay = Number(inv.balance) > 0 && inv.status !== 'paid'
-            const today = new Date().toISOString().slice(0, 10)
+            const today = localIso().slice(0, 10)
             const isOverdue = canPay && inv.due_date && inv.due_date < today
             const hasPayments = Number(inv.paid_amount) > 0
             return (

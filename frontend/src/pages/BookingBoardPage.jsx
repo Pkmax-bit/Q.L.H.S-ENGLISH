@@ -22,7 +22,7 @@ import DropConflictDialog from '../components/booking/DropConflictDialog'
 import { useContextMenu } from '../hooks/useContextMenu'
 import { useBookingSocket } from '../hooks/useBookingSocket'
 import bookingService, { bookingSession } from '../services/booking.service'
-import { DAY_SHORT, STEP_OPTIONS, colorClasses, formatDate, formatDateTime, formatMoney, mergeCells } from '../lib/bookingUtils'
+import { DAY_SHORT, STEP_OPTIONS, addDaysIso, colorClasses, formatDate, formatDateTime, formatMoney, mergeCells } from '../lib/bookingUtils'
 
 // Socket đã đẩy thay đổi tới ngay; vòng này chỉ còn là lưới an toàn khi
 // websocket rớt hoặc bị proxy chặn, nên giãn từ 25 giây lên 2 phút.
@@ -115,9 +115,7 @@ export default function BookingBoardPage() {
    * lúc nào cũng cao hơn tiền thật.
    */
   const money = useMemo(() => {
-    const end = week
-      ? new Date(new Date(`${week}T00:00:00`).getTime() + 6 * 86400000).toISOString().slice(0, 10)
-      : null
+    const end = week ? addDaysIso(week, 6) : null
     const thang = week ? week.slice(0, 7) : null
     const sum = { week: 0, month: 0, all: 0, doneWeek: 0, countWeek: 0 }
     for (const r of myRequests) {

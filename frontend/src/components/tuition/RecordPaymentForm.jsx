@@ -9,6 +9,7 @@ import tuitionService from '../../services/tuition.service'
 import { printReceipt } from './ReceiptPrint'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { resolveUploadUrl } from '../../utils/uploadUrl'
+import { localIso } from '../../utils/formatDate'
 
 export default function RecordPaymentForm({ isOpen, invoice, onClose, onSuccess }) {
   const { success, error: showError } = useContext(ToastContext)
@@ -16,7 +17,7 @@ export default function RecordPaymentForm({ isOpen, invoice, onClose, onSuccess 
     amount: invoice?.balance || '',
     payment_method: 'cash',
     note: '',
-    paid_at: new Date().toISOString().slice(0, 16),
+    paid_at: localIso().slice(0, 16),
     transfer_image_url: '',
   })
   const [loading, setLoading] = useState(false)

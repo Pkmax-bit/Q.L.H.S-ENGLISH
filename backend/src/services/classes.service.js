@@ -1,4 +1,5 @@
 const { supabase } = require('../config/database');
+const { vnDate } = require('../utils/vnDate');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
 const fetchAll = require('../utils/fetchAll');
 const studentsService = require('./students.service');
@@ -40,6 +41,14 @@ const getEnrolledClassIds = async (studentId) => {
     .eq('student_id', studentId);
   if (error) throw error;
   return (data || []).map((e) => e.class_id);
+};
+
+/** Trạng thái hiển thị theo ngày; ngày kết thúc vẫn là một ngày học. */
+const statusByDate = ({ status, start_date: start, end_date: end }) => {
+  const today = vnDate();
+  if (start && today < String(start).slice(0, 10)) return 'upcoming';
+  if (end && today > String(end).slice(0, 10)) return 'completed';
+  return start && end ? 'active' : status || 'active';
 };
 
 const getAll = async (queryParams, currentUser = null) => {
@@ -121,27 +130,11 @@ const getAll = async (queryParams, currentUser = null) => {
     }
   }
 
-  const now = new Date();
-  const rows = enrichedRows.map((rest) => {
-    // Auto-compute display status from dates
-    let displayStatus = rest.status || 'active';
-    if (rest.start_date && rest.end_date) {
-      const start = new Date(rest.start_date);
-      const end = new Date(rest.end_date);
-      if (now < start) displayStatus = 'upcoming';
-      else if (now > end) displayStatus = 'completed';
-      else displayStatus = 'active';
-    } else if (rest.end_date && now > new Date(rest.end_date)) {
-      displayStatus = 'completed';
-    } else if (rest.start_date && now < new Date(rest.start_date)) {
-      displayStatus = 'upcoming';
-    }
-    return {
-      ...rest,
-      status: displayStatus,
-      student_count: studentCounts[rest.id] || 0,
-    };
-  });
+  const rows = enrichedRows.map((rest) => ({
+    ...rest,
+    status: statusByDate(rest),
+    student_count: studentCounts[rest.id] || 0,
+  }));
 
   return {
     data: currentUser?.role === 'student' ? rows.map(hideTeacherPay) : rows,
@@ -283,25 +276,10 @@ const getOverview = async (classId, currentUser) => {
     ? (grades.filter(g => g.status === 'graded').reduce((sum, g) => sum + (g.score || 0), 0) / gradedSubmissions).toFixed(1)
     : null;
 
-  // Auto-compute display status from dates
-  const now2 = new Date();
-  let displayStatus = classRest.status || 'active';
-  if (classRest.start_date && classRest.end_date) {
-    const start = new Date(classRest.start_date);
-    const end = new Date(classRest.end_date);
-    if (now2 < start) displayStatus = 'upcoming';
-    else if (now2 > end) displayStatus = 'completed';
-    else displayStatus = 'active';
-  } else if (classRest.end_date && now2 > new Date(classRest.end_date)) {
-    displayStatus = 'completed';
-  } else if (classRest.start_date && now2 < new Date(classRest.start_date)) {
-    displayStatus = 'upcoming';
-  }
-
   return {
     classInfo: {
       ...classRest,
-      status: displayStatus,
+      status: statusByDate(classRest),
     },
     students: isStudent ? students.filter((s) => s.id === currentUser.id) : students,
     lessons: lessons || [],
@@ -470,7 +448,7 @@ const addStudent = async (classId, studentId, options = {}) => {
   }
 
   const enrollDate = (options.enrollment_date && String(options.enrollment_date).slice(0, 10))
-    || new Date().toISOString().slice(0, 10);
+    || vnDate();
 
   const { data, error } = await supabase
     .from('class_students')
@@ -521,7 +499,8 @@ const addStudentsBatch = async (classId, studentIds, options = {}) => {
     .eq('class_id', classId);
   if (countError) throw countError;
 
-  const remaining = classInfo.max_students - (count || 0);
+  // max_students NULL = không giới hạn
+  const remaining = classInfo.max_students === null ? Infinity : classInfo.max_students - (count || 0);
   if (remaining <= 0) {
     throw { statusCode: 400, message: 'Lớp đã đầy' };
   }
@@ -543,7 +522,7 @@ const addStudentsBatch = async (classId, studentIds, options = {}) => {
   // Limit to remaining capacity
   const toAdd = newIds.slice(0, remaining);
   const enrollDate = (options.enrollment_date && String(options.enrollment_date).slice(0, 10))
-    || new Date().toISOString().slice(0, 10);
+    || vnDate();
   const rows = toAdd.map(student_id => ({
     class_id: classId,
     student_id,
@@ -623,7 +602,7 @@ const endClass = async (classId, currentUser) => {
     throw { statusCode: 403, message: 'Chỉ admin hoặc giáo viên chủ nhiệm mới kết thúc lớp' };
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = vnDate();
   return update(classId, { end_date: today, status: 'completed' });
 };
 

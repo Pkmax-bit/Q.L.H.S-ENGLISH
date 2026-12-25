@@ -11,7 +11,7 @@ import { useAuth } from '../../hooks/useAuth'
 import classesService from '../../services/classes.service'
 import studentsService from '../../services/students.service'
 import enrollmentRequestsService from '../../services/enrollmentRequests.service'
-import { formatDate } from '../../utils/formatDate'
+import { formatDate, localIso } from '../../utils/formatDate'
 import { useMessenger } from '../../context/MessengerContext'
 
 const EMPTY_CREATE = { full_name: '', email: '', phone: '' }
@@ -26,7 +26,7 @@ export default function ClassStudentManager({ classId, students = [], loading, o
   const [showRemove, setShowRemove] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [requestNote, setRequestNote] = useState('')
-  const [enrollmentDate, setEnrollmentDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [enrollmentDate, setEnrollmentDate] = useState(() => localIso().slice(0, 10))
   const [newStudent, setNewStudent] = useState(EMPTY_CREATE)
   const [createErrors, setCreateErrors] = useState({})
 

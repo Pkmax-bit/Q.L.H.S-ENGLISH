@@ -5,6 +5,7 @@ import LoadingSpinner from '../common/LoadingSpinner'
 import { ToastContext } from '../../context/ToastContext'
 import teacherPayrollService from '../../services/teacherPayroll.service'
 import { formatCurrency } from '../../utils/formatCurrency'
+import { localIso } from '../../utils/formatDate'
 
 /** Tổng quan thu học phí vs chi lương GV. */
 export default function FinanceCashflowPanel() {
@@ -13,7 +14,7 @@ export default function FinanceCashflowPanel() {
     const d = new Date()
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
   })
-  const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10))
+  const [to, setTo] = useState(() => localIso().slice(0, 10))
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
 

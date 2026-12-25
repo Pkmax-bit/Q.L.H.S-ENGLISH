@@ -1,4 +1,6 @@
 const { supabase } = require('../config/database');
+const fetchAll = require('../utils/fetchAll');
+const { vnDate, vnDayStart } = require('../utils/vnDate');
 const { loadProfilesByIds } = require('../utils/enrichClassRows');
 
 const syncPayEntryForSession = async (sessionId, createdBy) => {
@@ -30,16 +32,28 @@ const syncPayEntryForSession = async (sessionId, createdBy) => {
   if (attErr) throw attErr;
 
   const present = teacherAtt && ['present', 'late'].includes(teacherAtt.status);
-  if (!present) return null;
+  if (!present) {
+    // Sửa điểm danh thành vắng thì bỏ khoản lương chưa trả; lớp đã đổi giáo viên thì không đụng khoản của người cũ
+    if (teacherAtt) {
+      const { error } = await supabase
+        .from('teacher_pay_entries')
+        .delete()
+        .eq('session_id', sessionId)
+        .eq('teacher_id', cls.teacher_id)
+        .eq('status', 'pending');
+      if (error) throw error;
+    }
+    return null;
+  }
 
-  const { data: existing } = await supabase
+  const { data: existing, error: existErr } = await supabase
     .from('teacher_pay_entries')
     .select('id')
     .eq('session_id', sessionId)
     .neq('status', 'cancelled')
-    .maybeSingle();
-
-  if (existing) return existing;
+    .limit(1);
+  if (existErr) throw existErr;
+  if (existing.length) return null;
 
   const desc = `Dạy buổi ${session.session_date} — ${cls.name}`;
   const { data: row, error } = await supabase
@@ -228,18 +242,20 @@ const generateEntries = async (queryParams, userId) => {
         else skipped += 1;
       }
     } else if (cls.teacher_pay_policy === 'per_class') {
-      const { data: existing } = await supabase
+      // Kỳ giao nhau cũng là trùng: "đến ngày" mặc định là hôm nay nên mỗi hôm bấm ra một kỳ khác
+      const { data: existing, error: existErr } = await supabase
         .from('teacher_pay_entries')
         .select('id')
         .eq('class_id', cls.id)
         .eq('teacher_id', cls.teacher_id)
         .eq('pay_policy', 'per_class')
-        .eq('period_start', from)
-        .eq('period_end', to)
+        .lte('period_start', to)
+        .gte('period_end', from)
         .neq('status', 'cancelled')
-        .maybeSingle();
+        .limit(1);
+      if (existErr) throw existErr;
 
-      if (existing) {
+      if (existing.length) {
         skipped += 1;
         continue;
       }
@@ -281,6 +297,18 @@ const payEntry = async (entryId, payload, userId) => {
   const amount = Number(payload.amount ?? entry.amount);
   if (!amount || amount <= 0) throw new Error('Số tiền không hợp lệ');
 
+  // Giữ khoản chi trước khi ghi sổ, để bấm hai lần không trả lương hai lần
+  const { data: claimed, error: claimErr } = await supabase
+    .from('teacher_pay_entries')
+    .update({ status: 'paid', updated_at: new Date().toISOString() })
+    .eq('id', entryId)
+    .eq('status', 'pending')
+    .select('id')
+    .maybeSingle();
+  if (claimErr) throw claimErr;
+  if (!claimed) throw new Error('Khoản chi đã thanh toán');
+  const release = () => supabase.from('teacher_pay_entries').update({ status: 'pending' }).eq('id', entryId);
+
   const { data: financeRow, error: finErr } = await supabase
     .from('finances')
     .insert({
@@ -290,14 +318,17 @@ const payEntry = async (entryId, payload, userId) => {
       description: payload.note || entry.description || 'Chi trả giáo viên',
       reference_type: 'teacher_pay_entry',
       reference_id: entryId,
-      payment_date: payload.payment_date || new Date().toISOString().slice(0, 10),
+      payment_date: payload.payment_date || vnDate(),
       payment_method: payload.payment_method || 'cash',
       status: 'completed',
       created_by: userId,
     })
     .select()
     .single();
-  if (finErr) throw finErr;
+  if (finErr) {
+    await release();
+    throw finErr;
+  }
 
   const { data: updated, error: upErr } = await supabase
     .from('teacher_pay_entries')
@@ -314,6 +345,7 @@ const payEntry = async (entryId, payload, userId) => {
 
   if (upErr) {
     await supabase.from('finances').delete().eq('id', financeRow.id);
+    await release();
     throw upErr;
   }
 
@@ -324,23 +356,23 @@ const getFinanceOverview = async (queryParams) => {
   const from = queryParams.from || null;
   const to = queryParams.to || null;
 
-  let tuitionQuery = supabase
-    .from('tuition_payments')
-    .select('amount, paid_at');
-  if (from) tuitionQuery = tuitionQuery.gte('paid_at', from);
-  if (to) tuitionQuery = tuitionQuery.lte('paid_at', to + 'T23:59:59');
-  const { data: payments, error: payErr } = await tuitionQuery;
-  if (payErr) throw payErr;
+  const payments = await fetchAll(() => {
+    let query = supabase.from('tuition_payments').select('amount');
+    if (from) query = query.gte('paid_at', vnDayStart(from));
+    if (to) query = query.lt('paid_at', vnDayStart(to, 1));
+    return query;
+  });
 
-  let expenseQuery = supabase
-    .from('finances')
-    .select('amount, category, type')
-    .eq('type', 'expense')
-    .eq('status', 'completed');
-  if (from) expenseQuery = expenseQuery.gte('payment_date', from);
-  if (to) expenseQuery = expenseQuery.lte('payment_date', to);
-  const { data: expenses, error: expErr } = await expenseQuery;
-  if (expErr) throw expErr;
+  const expenses = await fetchAll(() => {
+    let query = supabase
+      .from('finances')
+      .select('amount, category, type')
+      .eq('type', 'expense')
+      .eq('status', 'completed');
+    if (from) query = query.gte('payment_date', from);
+    if (to) query = query.lte('payment_date', to);
+    return query;
+  });
 
   const tuitionIncome = (payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
   const teacherPayExpense = (expenses || [])
@@ -350,7 +382,8 @@ const getFinanceOverview = async (queryParams) => {
     .filter((e) => e.category !== 'Lương giáo viên')
     .reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
-  const pendingEntries = await listEntries({ status: 'pending' });
+  const pendingEntries = await fetchAll(() => supabase
+    .from('teacher_pay_entries').select('amount').eq('status', 'pending'));
   const pendingTeacherPay = pendingEntries.reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
   return {

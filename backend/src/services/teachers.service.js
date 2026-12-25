@@ -1,4 +1,6 @@
 const { supabase } = require('../config/database');
+const fetchAll = require('../utils/fetchAll');
+const { normalizeEmail } = require('../utils/email');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
 const { enrichClassRows } = require('../utils/enrichClassRows');
 const { enrichScheduleRows } = require('./schedules.service');
@@ -77,7 +79,7 @@ const create = async (data) => {
     .insert({
       full_name,
       phone,
-      email,
+      email: normalizeEmail(email),
       password_hash,
       role: 'teacher',
       avatar_url,
@@ -96,7 +98,7 @@ const update = async (id, data) => {
   const updateObj = {};
   if (full_name !== undefined) updateObj.full_name = full_name;
   if (phone !== undefined) updateObj.phone = phone;
-  if (email !== undefined) updateObj.email = email;
+  if (email !== undefined) updateObj.email = normalizeEmail(email);
   if (avatar_url !== undefined) updateObj.avatar_url = avatar_url;
   if (is_active !== undefined) updateObj.is_active = is_active;
   updateObj.updated_at = new Date().toISOString();
@@ -171,19 +173,16 @@ const getSchedule = async (teacherId) => {
 const getAllForExport = async (queryParams) => {
   const { search } = parsePagination(queryParams);
 
-  let query = supabase
-    .from('profiles')
-    .select('full_name, email, phone, is_active, created_at')
-    .eq('role', 'teacher')
-    .order('full_name', { ascending: true });
-
-  if (search) {
-    query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
-  }
-
-  const { data, error } = await query;
-  if (error) throw error;
-  return data || [];
+  return fetchAll(() => {
+    const query = supabase
+      .from('profiles')
+      .select('full_name, email, phone, is_active, created_at')
+      .eq('role', 'teacher')
+      .order('full_name', { ascending: true });
+    return search
+      ? query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`)
+      : query;
+  });
 };
 
 module.exports = { getAll, getById, create, update, remove, getClasses, getSchedule, getAllForExport };

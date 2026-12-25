@@ -6,7 +6,7 @@ import Button from '../common/Button'
 import { ToastContext } from '../../context/ToastContext'
 import financesService from '../../services/finances.service'
 import { validateForm, required, positiveNumber } from '../../utils/validators'
-import { toInputDate } from '../../utils/formatDate'
+import { toInputDate, localIso } from '../../utils/formatDate'
 
 const initialForm = {
   type: 'income',
@@ -43,7 +43,7 @@ export default function FinanceForm({ isOpen, onClose, finance, onSuccess }) {
     } else {
       setForm({
         ...initialForm,
-        payment_date: new Date().toISOString().split('T')[0],
+        payment_date: localIso().slice(0, 10),
       })
     }
     setErrors({})

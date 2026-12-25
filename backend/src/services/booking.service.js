@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { supabase } = require('../config/database');
+const { vnDate } = require('../utils/vnDate');
 const jwtConfig = require('../config/jwt');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
 const { normalizePhone, isValidPhone, maskName } = require('../utils/phone');
@@ -49,7 +50,7 @@ const weeksOf = (board) => {
   });
 };
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => vnDate();
 
 /**
  * Tuần nào được mở sẵn khi học viên vào trang.
