@@ -22,6 +22,7 @@ const roles = { [TEACHER]: 'teacher', [MEMBER]: 'student', [OUTSIDER]: 'student'
 const essay = { id: ESSAY, assignment_id: OPEN, question_type: 'essay', correct_answer: 'BAI-MAU', options: null, points: 5, order_index: 1 };
 const seed = () => ({
   profiles: Object.entries(roles).map(([id, role]) => ({ id, role, full_name: role, is_active: true })),
+  classes: [{ id: CLASS, teacher_id: TEACHER }, { id: OTHER_CLASS, teacher_id: uuid(33) }],
   class_students: [{ id: uuid(50), class_id: CLASS, student_id: MEMBER }],
   assignments: [
     { id: OPEN, class_id: CLASS, title: 'Mở', is_published: true, total_points: 10 },
@@ -111,7 +112,7 @@ describe('assignment answers stay private', () => {
   });
 
   it('the class overview gives a student only their own scores', async () => {
-    fake.table('classes').push({ id: CLASS, name: 'Lớp A' });
+    fake.table('classes')[0].name = 'Lớp A';
     fake.table('class_students').push({ id: uuid(51), class_id: CLASS, student_id: OUTSIDER });
     for (const [n, student_id, score] of [[70, MEMBER, 4], [71, OUTSIDER, 9]]) {
       fake.table('submissions').push({ id: uuid(n), assignment_id: OPEN, student_id, status: 'graded', score });

@@ -130,6 +130,7 @@ const install = () => {
         hit.sort((a, b) => (a[col] === b[col] ? 0 : (a[col] > b[col] ? dir : -dir)));
       }
       if (this.slice) hit = hit.slice(...this.slice);
+      hit = hit.slice(0, 1000); // PostgREST không trả quá 1000 dòng một lần
       const data = this.options?.head ? null : hit.map((r) => this.shape(r));
       if (!this.one) return { data, count, error: null };
       if (this.one === 'single' && data.length !== 1) return { data: null, error: { code: 'PGRST116', message: 'no rows' } };

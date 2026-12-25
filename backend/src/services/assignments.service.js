@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { supabase } = require('../config/database');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
+const fetchAll = require('../utils/fetchAll');
 const { getEnrolledClassIds } = require('./classes.service');
 
 /** Số nguyên dương hoặc null — 0 / rỗng = không giới hạn */
@@ -90,6 +91,7 @@ const getAll = async (queryParams, currentUser) => {
 
   dataQuery = dataQuery
     .order(sort, { ascending: sortOrder === 'ASC' })
+    .order('id')
     .range(offset, offset + limit - 1);
 
   const { data, error } = await dataQuery;
@@ -99,13 +101,12 @@ const getAll = async (queryParams, currentUser) => {
   const assignmentIds = (data || []).map(a => a.id);
   let questionCounts = {};
   if (assignmentIds.length > 0) {
-    const { data: qData, error: qError } = await supabase
+    const qData = await fetchAll(() => supabase
       .from('assignment_questions')
       .select('assignment_id')
-      .in('assignment_id', assignmentIds);
-    if (qError) throw qError;
+      .in('assignment_id', assignmentIds));
 
-    for (const row of (qData || [])) {
+    for (const row of qData) {
       questionCounts[row.assignment_id] = (questionCounts[row.assignment_id] || 0) + 1;
     }
   }

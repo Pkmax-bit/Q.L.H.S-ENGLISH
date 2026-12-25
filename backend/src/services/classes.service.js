@@ -1,5 +1,6 @@
 const { supabase } = require('../config/database');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
+const fetchAll = require('../utils/fetchAll');
 const studentsService = require('./students.service');
 const { countInclusiveCalendarMonths } = require('../utils/tuitionMonths');
 const { enrichClassRows, loadProfilesByIds } = require('../utils/enrichClassRows');
@@ -98,6 +99,7 @@ const getAll = async (queryParams, currentUser = null) => {
 
   dataQuery = dataQuery
     .order(sort, { ascending: sortOrder === 'ASC' })
+    .order('id')
     .range(offset, offset + limit - 1);
 
   const { data, error } = await dataQuery;
@@ -109,13 +111,12 @@ const getAll = async (queryParams, currentUser = null) => {
   const classIds = enrichedRows.map((c) => c.id);
   let studentCounts = {};
   if (classIds.length > 0) {
-    const { data: csData, error: csError } = await supabase
+    const csData = await fetchAll(() => supabase
       .from('class_students')
       .select('class_id')
-      .in('class_id', classIds);
-    if (csError) throw csError;
+      .in('class_id', classIds));
 
-    for (const row of (csData || [])) {
+    for (const row of csData) {
       studentCounts[row.class_id] = (studentCounts[row.class_id] || 0) + 1;
     }
   }
@@ -235,11 +236,11 @@ const getOverview = async (classId, currentUser) => {
   const assignmentIds = (assignments || []).map(a => a.id);
   let questionCounts = {};
   if (assignmentIds.length > 0) {
-    const { data: qData } = await supabase
+    const qData = await fetchAll(() => supabase
       .from('assignment_questions')
       .select('assignment_id')
-      .in('assignment_id', assignmentIds);
-    for (const row of (qData || [])) {
+      .in('assignment_id', assignmentIds));
+    for (const row of qData) {
       questionCounts[row.assignment_id] = (questionCounts[row.assignment_id] || 0) + 1;
     }
   }
@@ -247,14 +248,13 @@ const getOverview = async (classId, currentUser) => {
   // 5. Submissions/Grades for all assignments in this class (học viên chỉ nhận điểm của mình)
   let grades = [];
   if (assignmentIds.length > 0) {
-    let submissionsQuery = supabase
-      .from('submissions')
-      .select('id, assignment_id, student_id, status, score, submitted_at, graded_at')
-      .in('assignment_id', assignmentIds);
-    if (isStudent) submissionsQuery = submissionsQuery.eq('student_id', currentUser.id);
-    const { data: subs, error: subErr } = await submissionsQuery;
-    if (subErr) throw subErr;
-    grades = subs || [];
+    grades = await fetchAll(() => {
+      const query = supabase
+        .from('submissions')
+        .select('id, assignment_id, student_id, status, score, submitted_at, graded_at')
+        .in('assignment_id', assignmentIds);
+      return isStudent ? query.eq('student_id', currentUser.id) : query;
+    });
   }
 
   // Build grade matrix: student → assignment → score

@@ -4,7 +4,8 @@ const parsePagination = (query) => {
   const offset = (page - 1) * limit;
   const sortBy = query.sortBy || 'created_at';
   const sortOrder = (query.sortOrder || 'DESC').toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
-  const search = query.search || '';
+  // Dấu , ( ) " là cú pháp của .or() bên PostgREST, để nguyên thì tìm kiếm báo lỗi; _ khớp một ký tự bất kỳ
+  const search = String(query.search || '').replace(/[,()"\\]/g, '_');
 
   return { page, limit, offset, sortBy, sortOrder, search };
 };

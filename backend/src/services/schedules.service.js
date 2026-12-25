@@ -142,6 +142,7 @@ const getAll = async (queryParams, currentUser = null) => {
 
   dataQuery = dataQuery
     .order(sort, { ascending: sortOrder === 'ASC' })
+    .order('id')
     .range(offset, offset + limit - 1);
 
   const { data, error } = await dataQuery;

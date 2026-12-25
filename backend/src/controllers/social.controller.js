@@ -89,7 +89,7 @@ exports.getProfile = async (req, res) => {
 
 exports.searchMembers = async (req, res) => {
   try {
-    const data = await socialService.searchMembers(req.query.q, req.query.limit);
+    const data = await socialService.searchMembers(req.query.q, req.query.limit, req.user.role);
     ok(res, data);
   } catch (err) {
     fail(res, err);

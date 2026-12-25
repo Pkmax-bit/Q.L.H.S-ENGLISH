@@ -10,7 +10,7 @@ router.get('/export/excel', auth, authorize('admin', 'teacher'), studentsControl
 router.get('/:id', auth, authorize('admin', 'teacher'), studentsController.getById);
 router.get('/:id/classes', auth, authorize('admin', 'teacher'), studentsController.getClasses);
 router.post('/', auth, authorize('admin', 'teacher'), studentsController.create);
-router.put('/:id', auth, authorize('admin', 'teacher'), studentsController.update);
+router.put('/:id', auth, authorize('admin'), studentsController.update);
 router.delete('/:id', auth, authorize('admin'), studentsController.remove);
 
 module.exports = router;

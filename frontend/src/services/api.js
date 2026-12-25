@@ -123,4 +123,18 @@ api.interceptors.response.use(
   }
 )
 
+/**
+ * Danh sách đầy đủ: máy chủ mặc định trả 20 dòng, nhiều nhất 100, nên lấy nốt các trang sau.
+ * Nơi gọi xin `page` hay `limit` dưới 100 là chỉ cần đúng một trang.
+ */
+export const getList = async (url, params) => {
+  if (params?.page || params?.limit < 100) return api.get(url, { params })
+  const getPage = (page) => api.get(url, { params: { limit: 100, ...params, page } })
+  const first = await getPage(1)
+  const count = first.data.pagination?.totalPages || 1
+  const rest = await Promise.all(Array.from({ length: count - 1 }, (_, i) => getPage(i + 2)))
+  first.data.data = first.data.data.concat(...rest.map((res) => res.data.data))
+  return first
+}
+
 export default api

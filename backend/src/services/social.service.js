@@ -279,16 +279,20 @@ async function getPublicProfile(targetId, viewerId, viewerRole) {
   };
 }
 
-async function searchMembers(query, limit = 10) {
-  const q = String(query || '').trim().replace(/[%_,]/g, '');
+/** Học sinh chỉ tìm theo tên và không nhận email của người khác. */
+async function searchMembers(query, limit = 10, viewerRole = 'student') {
+  const q = String(query || '').trim().replace(/[%_,()"\\]/g, '');
   if (q.length < 2) return [];
   const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 20);
-  const { data, error } = await supabase
+  const forStudent = viewerRole === 'student';
+  const members = supabase
     .from('profiles')
-    .select('id, full_name, avatar_url, role, email')
+    .select(`id, full_name, avatar_url, role${forStudent ? '' : ', email'}`)
     .eq('is_active', true)
-    .in('role', ['teacher', 'student', 'admin'])
-    .or(`full_name.ilike.%${q}%,email.ilike.%${q}%`)
+    .in('role', ['teacher', 'student', 'admin']);
+  const { data, error } = await (forStudent
+    ? members.ilike('full_name', `%${q}%`)
+    : members.or(`full_name.ilike.%${q}%,email.ilike.%${q}%`))
     .order('full_name')
     .limit(safeLimit);
   if (error) throw error;

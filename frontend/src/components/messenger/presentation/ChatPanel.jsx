@@ -70,8 +70,12 @@ export default function ChatPanel({ group, compact = false, embedded = false, on
     }
 
     socket.on('messenger_group:chat', onChat)
-    return () => socket.off('messenger_group:chat', onChat)
-  }, [socket, groupId, user?.id, clearUnread])
+    socket.on('connect', loadMessages) // tin đến trong lúc mất mạng
+    return () => {
+      socket.off('messenger_group:chat', onChat)
+      socket.off('connect', loadMessages)
+    }
+  }, [socket, groupId, user?.id, clearUnread, loadMessages])
 
   const handleSend = async (content, file) => {
     if (!groupId) return

@@ -93,6 +93,7 @@ const getInvoices = async (queryParams) => {
   dataQuery = applyFilters(dataQuery);
   dataQuery = dataQuery
     .order(sort, { ascending: sortOrder === 'ASC' })
+    .order('id')
     .range(offset, offset + limit - 1);
 
   const { data, error } = await dataQuery;

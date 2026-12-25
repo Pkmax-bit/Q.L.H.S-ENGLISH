@@ -3,6 +3,7 @@ const { supabase } = require('../config/database');
 const { parsePagination, buildPaginationResponse } = require('../utils/pagination');
 const { normalizePhone, isValidPhone } = require('../utils/phone');
 const coursesService = require('./courses.service');
+const fetchAll = require('../utils/fetchAll');
 const classesService = require('./classes.service');
 const studentsService = require('./students.service');
 const financesService = require('./finances.service');
@@ -168,7 +169,7 @@ const getSummary = async () => {
   const [pending, published, paid] = await Promise.all([
     countRows('course_orders', 'pending'),
     countRows('courses', 'published'),
-    coursesService.fetchAll(() => supabase
+    fetchAll(() => supabase
       .from('course_orders').select('id, amount, paid_at').eq('status', 'paid')),
   ]);
   const sum = (rows) => rows.reduce((total, row) => total + row.amount, 0);

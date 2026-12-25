@@ -164,8 +164,15 @@ const initSocket = (server) => {
       });
     }
 
-    socket.on('join:messenger_group', (id) => {
-      if (id) socket.join(`messenger_group:${id}`);
+    socket.on('join:messenger_group', async (id) => {
+      if (!id || !userId) return;
+      try {
+        // eslint-disable-next-line global-require
+        const { assertGroupMember } = require('../services/messenger.service');
+        if (await assertGroupMember(id, userId)) socket.join(`messenger_group:${id}`);
+      } catch {
+        // Không tra được thành viên thì không cho vào phòng; mở lại khung chat sẽ thử lại
+      }
     });
 
     socket.on('leave:messenger_group', (id) => {
@@ -173,7 +180,7 @@ const initSocket = (server) => {
     });
 
     socket.on('messenger_group:typing', ({ group_id, is_typing } = {}) => {
-      if (!group_id || !userId) return;
+      if (!socket.rooms.has(`messenger_group:${group_id}`)) return;
       socket.to(`messenger_group:${group_id}`).emit('messenger_group:typing', {
         group_id,
         user_id: userId,
