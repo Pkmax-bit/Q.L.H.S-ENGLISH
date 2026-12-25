@@ -1,6 +1,7 @@
 import { createContext, useEffect, useState } from 'react'
 import { io } from 'socket.io-client'
 import { useAuth } from '../hooks/useAuth'
+import authService from '../services/auth.service'
 
 export const SocketContext = createContext(null)
 
@@ -17,14 +18,24 @@ export function SocketProvider({ children }) {
       return
     }
 
-    const token = localStorage.getItem('accessToken')
     const newSocket = io(import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001', {
-      auth: { token },
+      // Đọc lại token ở mỗi lần nối, vì token có thể đã được làm mới từ lần trước
+      auth: (send) => send({ token: localStorage.getItem('accessToken') }),
       transports: ['websocket', 'polling'],
     })
 
     newSocket.on('connect', () => {
       console.log('Socket connected')
+    })
+
+    // Token hết hạn thì server từ chối và socket.io không tự thử lại nữa:
+    // gọi API một lần để làm mới token, có token mới mới nối lại
+    newSocket.on('connect_error', async (err) => {
+      if (err.message !== 'Invalid token') return
+      const old = localStorage.getItem('accessToken')
+      await authService.getProfile().catch(() => {})
+      const fresh = localStorage.getItem('accessToken')
+      if (fresh && fresh !== old && !newSocket.connected) newSocket.connect()
     })
 
     newSocket.on('disconnect', () => {
