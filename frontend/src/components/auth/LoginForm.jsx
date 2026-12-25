@@ -9,14 +9,15 @@ import FormField from '../storefront/FormField'
 import StorefrontLayout from '../storefront/StorefrontLayout'
 import { loadErrorMessage } from '../storefront/courseUtils'
 
-// Chỉ có khi chạy dev: bản build thật bỏ hẳn cả danh sách lẫn mật khẩu mẫu
-const QUICK_ACCOUNTS = import.meta.env.DEV
-  ? [
-      { label: 'Admin', email: 'admin@edu.com', password: 'admin123' },
-      { label: 'Giáo viên', email: 'teacher1@edu.com', password: 'Test@123' },
-      { label: 'Học sinh', email: 'student1@edu.com', password: 'Test@123' },
-    ]
-  : []
+const QUICK_ACCOUNTS = [
+  { label: 'Admin', email: 'admin@edu.com' },
+  { label: 'Giáo viên', email: 'teacher1@edu.com' },
+  { label: 'Học sinh', email: 'student1@edu.com' },
+]
+// Chỉ có khi chạy dev: trang thật ai cũng mở được nên bản build không được chứa mật khẩu
+const DEV_PASSWORDS = import.meta.env.DEV
+  ? { 'admin@edu.com': 'admin123', 'teacher1@edu.com': 'Test@123', 'student1@edu.com': 'Test@123' }
+  : {}
 
 function loginErrorMessage(err) {
   const status = err.response?.status
@@ -58,6 +59,15 @@ export default function LoginForm() {
     const first = ['email', 'password'].find((name) => found[name])
     if (first) e.currentTarget.elements[first].focus()
     else signIn({ email, password: form.password })
+  }
+
+  const quickPick = (email) => {
+    const password = DEV_PASSWORDS[email]
+    if (password) { signIn({ email, password }); return }
+    setForm({ email, password: '' })
+    setErrors({})
+    setSubmitError('')
+    document.getElementById('password').focus()
   }
 
   const field = (name) => ({
@@ -114,24 +124,16 @@ export default function LoginForm() {
           </Link>
         </p>
 
-        {QUICK_ACCOUNTS.length > 0 && (
-          <div className="mt-6 border-t border-slate-300 pt-5">
-            <p className="mb-3 text-sm">Đăng nhập nhanh (Demo), chỉ hiện khi chạy dev</p>
-            <div className="grid grid-cols-3 gap-2">
-              {QUICK_ACCOUNTS.map(({ label, email, password }) => (
-                <Button
-                  key={label}
-                  variant="outline"
-                  disabled={loading}
-                  className="min-h-11"
-                  onClick={() => signIn({ email, password })}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
+        <div className="mt-6 border-t border-slate-300 pt-5">
+          <p className="mb-3 text-sm">Tài khoản thử của trung tâm</p>
+          <div className="grid grid-cols-3 gap-2">
+            {QUICK_ACCOUNTS.map(({ label, email }) => (
+              <Button key={label} variant="outline" disabled={loading} className="min-h-11" onClick={() => quickPick(email)}>
+                {label}
+              </Button>
+            ))}
           </div>
-        )}
+        </div>
       </div>
     </StorefrontLayout>
   )
