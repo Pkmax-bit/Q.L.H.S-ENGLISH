@@ -14,7 +14,7 @@ module.exports = {
             "bird",
             "fish"
           ],
-          "vi": "Con ___ kêu meo meo.",
+          "vi": "Con mèo kêu meo meo.",
           "hint": "/kæt/"
         },
         {
@@ -25,7 +25,7 @@ module.exports = {
             "cow",
             "pig"
           ],
-          "vi": "Con ___ sủa.",
+          "vi": "Con chó sủa.",
           "hint": "/dɒɡ/"
         },
         {
@@ -36,7 +36,7 @@ module.exports = {
             "frog",
             "cat"
           ],
-          "vi": "Con ___ biết bay.",
+          "vi": "Con chim biết bay.",
           "hint": "/bɜːd/"
         },
         {
@@ -47,7 +47,7 @@ module.exports = {
             "dog",
             "lion"
           ],
-          "vi": "Con ___ bơi dưới nước.",
+          "vi": "Con cá bơi dưới nước.",
           "hint": "/fɪʃ/"
         },
         {
@@ -58,7 +58,7 @@ module.exports = {
             "cat",
             "bird"
           ],
-          "vi": "Con ___ to và xám.",
+          "vi": "Con voi to và có màu xám.",
           "hint": "/ˈelɪfənt/"
         },
         {
@@ -69,7 +69,7 @@ module.exports = {
             "horse",
             "bear"
           ],
-          "vi": "Con ___ cổ dài.",
+          "vi": "Con hươu cao cổ có cái cổ dài.",
           "hint": "/dʒɪˈrɑːf/"
         },
         {
@@ -80,7 +80,7 @@ module.exports = {
             "fox",
             "duck"
           ],
-          "vi": "Con ___ thích mật ong.",
+          "vi": "Con gấu thích mật ong.",
           "hint": "/beə/"
         },
         {
@@ -91,7 +91,7 @@ module.exports = {
             "sheep",
             "goat"
           ],
-          "vi": "Con ___ kêu ụm bò.",
+          "vi": "Con bò kêu ụm bò.",
           "hint": "/kaʊ/"
         },
         {
@@ -102,7 +102,7 @@ module.exports = {
             "snake",
             "owl"
           ],
-          "vi": "Con ___ nhảy lò cò.",
+          "vi": "Con thỏ nhảy lò cò.",
           "hint": "/ˈræbɪt/"
         },
         {
@@ -113,7 +113,7 @@ module.exports = {
             "tiger",
             "horse"
           ],
-          "vi": "Con ___ có sọc đen trắng.",
+          "vi": "Con ngựa vằn có sọc đen trắng.",
           "hint": "/ˈzebrə/"
         }
       ]
@@ -131,7 +131,7 @@ module.exports = {
             "green",
             "black"
           ],
-          "vi": "Bầu trời màu ___.",
+          "vi": "Bầu trời màu xanh dương.",
           "hint": "/bluː/"
         },
         {
@@ -142,7 +142,7 @@ module.exports = {
             "yellow",
             "pink"
           ],
-          "vi": "Cỏ màu ___.",
+          "vi": "Cỏ màu xanh lá.",
           "hint": "/ɡriːn/"
         },
         {
@@ -153,7 +153,7 @@ module.exports = {
             "gray",
             "brown"
           ],
-          "vi": "Mặt trời màu ___.",
+          "vi": "Mặt trời màu vàng.",
           "hint": "/ˈjeləʊ/"
         },
         {
@@ -164,7 +164,7 @@ module.exports = {
             "green",
             "white"
           ],
-          "vi": "Biển stop màu ___.",
+          "vi": "Biển báo dừng màu đỏ.",
           "hint": "/red/"
         },
         {
@@ -175,7 +175,7 @@ module.exports = {
             "orange",
             "blue"
           ],
-          "vi": "Tuyết màu ___.",
+          "vi": "Tuyết màu trắng.",
           "hint": "/waɪt/"
         },
         {
@@ -186,7 +186,7 @@ module.exports = {
             "book",
             "bag"
           ],
-          "vi": "Tôi viết bằng ___.",
+          "vi": "Tôi viết bằng bút.",
           "hint": "/pen/"
         },
         {
@@ -197,7 +197,7 @@ module.exports = {
             "door",
             "window"
           ],
-          "vi": "Tôi ngồi trên ___.",
+          "vi": "Tôi ngồi trên ghế.",
           "hint": "/tʃeə/"
         },
         {
@@ -208,7 +208,7 @@ module.exports = {
             "floor",
             "roof"
           ],
-          "vi": "Tôi mở ___.",
+          "vi": "Tôi mở cửa.",
           "hint": "/dɔː/"
         },
         {
@@ -219,7 +219,7 @@ module.exports = {
             "hat",
             "ball"
           ],
-          "vi": "Tôi uống từ ___.",
+          "vi": "Tôi uống bằng cốc.",
           "hint": "/kʌp/"
         },
         {
@@ -230,7 +230,7 @@ module.exports = {
             "plate",
             "shoe"
           ],
-          "vi": "Tôi đọc ___.",
+          "vi": "Tôi đọc sách.",
           "hint": "/bʊk/"
         }
       ]
@@ -248,7 +248,7 @@ module.exports = {
             "market",
             "cinema"
           ],
-          "vi": "Tôi đến ___ mỗi ngày.",
+          "vi": "Tôi đến trường mỗi ngày.",
           "hint": "/skuːl/"
         },
         {
@@ -259,7 +259,7 @@ module.exports = {
             "driver",
             "cook"
           ],
-          "vi": "___ dạy học sinh.",
+          "vi": "Giáo viên dạy học sinh.",
           "hint": "/ˈtiːtʃə/"
         },
         {
@@ -270,7 +270,7 @@ module.exports = {
             "eraser",
             "pencil"
           ],
-          "vi": "Tôi viết vào ___.",
+          "vi": "Tôi viết vào vở.",
           "hint": "/ˈnəʊtbʊk/"
         },
         {
@@ -281,7 +281,7 @@ module.exports = {
             "three",
             "nine"
           ],
-          "vi": "Hai cộng hai bằng ___.",
+          "vi": "Hai cộng hai bằng bốn.",
           "hint": "/fɔː/"
         },
         {
@@ -292,7 +292,7 @@ module.exports = {
             "dawn",
             "evening"
           ],
-          "vi": "Chúng tôi ăn trưa lúc ___.",
+          "vi": "Chúng tôi ăn trưa lúc 12 giờ trưa.",
           "hint": "/nuːn/"
         },
         {
@@ -303,7 +303,7 @@ module.exports = {
             "window",
             "bag"
           ],
-          "vi": "Hãy mở ___ của bạn.",
+          "vi": "Hãy mở sách của bạn ra.",
           "hint": "/bʊk/"
         },
         {
@@ -314,7 +314,7 @@ module.exports = {
             "notebook",
             "ruler"
           ],
-          "vi": "___ có nhiều nghĩa từ.",
+          "vi": "Từ điển có nghĩa của rất nhiều từ.",
           "hint": "/ˈdɪkʃənri/"
         },
         {
@@ -325,7 +325,7 @@ module.exports = {
             "head",
             "arm"
           ],
-          "vi": "Giơ ___ lên để trả lời.",
+          "vi": "Hãy giơ tay để trả lời.",
           "hint": "/hænd/"
         },
         {
@@ -336,7 +336,7 @@ module.exports = {
             "nine",
             "ten"
           ],
-          "vi": "Lớp bắt đầu lúc ___ giờ.",
+          "vi": "Lớp học bắt đầu lúc tám giờ.",
           "hint": "/eɪt/"
         },
         {
@@ -347,7 +347,7 @@ module.exports = {
             "crayon",
             "glue"
           ],
-          "vi": "Tôi dùng ___ để kẻ đường thẳng.",
+          "vi": "Tôi dùng thước kẻ để kẻ đường thẳng.",
           "hint": "/ˈruːlə/"
         }
       ]
@@ -365,7 +365,7 @@ module.exports = {
             "sleep",
             "run"
           ],
-          "vi": "Tôi ___ nước mỗi ngày.",
+          "vi": "Tôi uống nước mỗi ngày.",
           "hint": "/drɪŋk/"
         },
         {
@@ -376,7 +376,7 @@ module.exports = {
             "drive",
             "write"
           ],
-          "vi": "Chim biết ___.",
+          "vi": "Chim biết bay.",
           "hint": "/flaɪ/"
         },
         {
@@ -387,7 +387,7 @@ module.exports = {
             "kick",
             "cook"
           ],
-          "vi": "Tôi ___ răng buổi sáng.",
+          "vi": "Tôi đánh răng vào buổi sáng.",
           "hint": "/brʌʃ/"
         },
         {
@@ -398,7 +398,7 @@ module.exports = {
             "eat",
             "sing"
           ],
-          "vi": "Hãy ___ cửa lại.",
+          "vi": "Hãy đóng cửa lại.",
           "hint": "/kləʊz/"
         },
         {
@@ -409,7 +409,7 @@ module.exports = {
             "sleep",
             "walk"
           ],
-          "vi": "Em bé ___ khi đói.",
+          "vi": "Em bé khóc khi đói.",
           "hint": "/kraɪ/"
         },
         {
@@ -420,7 +420,7 @@ module.exports = {
             "cook",
             "read"
           ],
-          "vi": "Chúng tôi ___ bóng đá Chủ nhật.",
+          "vi": "Chúng tôi chơi bóng đá vào Chủ nhật.",
           "hint": "/pleɪ/"
         },
         {
@@ -431,7 +431,7 @@ module.exports = {
             "forget",
             "sing"
           ],
-          "vi": "Tôi ___ tiếng Anh ở trường.",
+          "vi": "Tôi học tiếng Anh ở trường.",
           "hint": "/lɜːn/"
         },
         {
@@ -442,7 +442,7 @@ module.exports = {
             "climb",
             "run"
           ],
-          "vi": "Cá ___ dưới sông.",
+          "vi": "Cá bơi dưới sông.",
           "hint": "/swɪm/"
         },
         {
@@ -453,7 +453,7 @@ module.exports = {
             "play",
             "sleep"
           ],
-          "vi": "Tôi ___ bài tập sau giờ học.",
+          "vi": "Tôi làm bài tập về nhà sau giờ học.",
           "hint": "/duː/"
         },
         {
@@ -464,7 +464,7 @@ module.exports = {
             "speak",
             "write"
           ],
-          "vi": "Chúng tôi ___ nhạc.",
+          "vi": "Chúng tôi nghe nhạc.",
           "hint": "/ˈlɪsn/"
         }
       ]
@@ -482,7 +482,7 @@ module.exports = {
             "evening",
             "afternoon"
           ],
-          "vi": "Chào buổi ___!",
+          "vi": "Chào buổi sáng!",
           "hint": "/ˈmɔːnɪŋ/"
         },
         {
@@ -493,7 +493,7 @@ module.exports = {
             "am",
             "be"
           ],
-          "vi": "Bạn khỏe ___?",
+          "vi": "Bạn khỏe không?",
           "hint": "/ɑː/"
         },
         {
@@ -504,7 +504,7 @@ module.exports = {
             "angry",
             "tired"
           ],
-          "vi": "Tôi rất ___ được gặp bạn.",
+          "vi": "Tôi rất vui được gặp bạn.",
           "hint": "/ˈhæpi/"
         },
         {
@@ -515,7 +515,7 @@ module.exports = {
             "is",
             "are"
           ],
-          "vi": "Bạn sống ở đâu? (trợ động từ)",
+          "vi": "Bạn sống ở đâu?",
           "hint": "/duː/"
         },
         {
@@ -526,7 +526,7 @@ module.exports = {
             "am",
             "be"
           ],
-          "vi": "Cô ấy ___ học sinh.",
+          "vi": "Cô ấy là học sinh.",
           "hint": "/ɪz/"
         },
         {
@@ -537,7 +537,7 @@ module.exports = {
             "I",
             "mine"
           ],
-          "vi": "Đây là sách ___.",
+          "vi": "Đây là quyển sách của tôi.",
           "hint": "/maɪ/"
         },
         {
@@ -548,7 +548,7 @@ module.exports = {
             "am",
             "be"
           ],
-          "vi": "Họ ___ đang chơi ngoài.",
+          "vi": "Họ đang chơi ở bên ngoài.",
           "hint": "/ɑː/"
         },
         {
@@ -559,7 +559,7 @@ module.exports = {
             "the",
             "some"
           ],
-          "vi": "Tôi có ___ quả táo.",
+          "vi": "Tôi có một quả táo.",
           "hint": "/æn/"
         },
         {
@@ -570,7 +570,7 @@ module.exports = {
             "going",
             "gone"
           ],
-          "vi": "Anh ấy ___ đến trường bằng xe buýt.",
+          "vi": "Anh ấy đến trường bằng xe buýt.",
           "hint": "/ɡəʊz/"
         },
         {
@@ -581,7 +581,7 @@ module.exports = {
             "so",
             "too"
           ],
-          "vi": "Cảm ơn bạn ___ nhiều.",
+          "vi": "Cảm ơn bạn rất nhiều.",
           "hint": "/ˈveri/"
         }
       ]
@@ -599,7 +599,7 @@ module.exports = {
             "sister",
             "cousin"
           ],
-          "vi": "Mẹ của mẹ tôi là ___.",
+          "vi": "Mẹ của mẹ tôi là bà ngoại tôi.",
           "hint": "/ˈɡrænmʌðə/"
         },
         {
@@ -610,7 +610,7 @@ module.exports = {
             "garden",
             "garage"
           ],
-          "vi": "Tôi ngủ trong ___.",
+          "vi": "Tôi ngủ trong phòng ngủ của mình.",
           "hint": "/ˈbedruːm/"
         },
         {
@@ -621,7 +621,7 @@ module.exports = {
             "bedroom",
             "attic"
           ],
-          "vi": "Chúng tôi nấu ăn trong ___.",
+          "vi": "Chúng tôi nấu ăn trong nhà bếp.",
           "hint": "/ˈkɪtʃɪn/"
         },
         {
@@ -632,7 +632,7 @@ module.exports = {
             "uncle",
             "son"
           ],
-          "vi": "Bố tôi là ___ của mẹ.",
+          "vi": "Bố tôi là chồng của mẹ tôi.",
           "hint": "/ˈhʌzbənd/"
         },
         {
@@ -643,7 +643,7 @@ module.exports = {
             "uncle",
             "niece"
           ],
-          "vi": "Con trai trong gia đình gọi là ___.",
+          "vi": "Bé trai trong gia đình là con trai.",
           "hint": "/sʌn/"
         },
         {
@@ -654,7 +654,7 @@ module.exports = {
             "parking",
             "waiting"
           ],
-          "vi": "Chúng tôi xem TV ở phòng ___ (living room).",
+          "vi": "Chúng tôi xem TV ở phòng khách.",
           "hint": "/ˈlɪvɪŋ/"
         },
         {
@@ -665,7 +665,7 @@ module.exports = {
             "garage",
             "balcony"
           ],
-          "vi": "Hãy rửa tay trong ___.",
+          "vi": "Hãy rửa tay trong phòng tắm.",
           "hint": "/ˈbɑːθruːm/"
         },
         {
@@ -676,7 +676,7 @@ module.exports = {
             "niece",
             "brother"
           ],
-          "vi": "Con của chú/bác là ___.",
+          "vi": "Con của chú tôi là anh chị em họ của tôi.",
           "hint": "/ˈkʌzn/"
         },
         {
@@ -687,7 +687,7 @@ module.exports = {
             "roof",
             "floor"
           ],
-          "vi": "Chúng ta vào nhà qua ___.",
+          "vi": "Chúng ta vào nhà qua cửa ra vào.",
           "hint": "/dɔː/"
         },
         {
@@ -698,7 +698,7 @@ module.exports = {
             "stone",
             "leaf"
           ],
-          "vi": "Ban đêm nhà cần ___.",
+          "vi": "Ban đêm, ngôi nhà cần có đèn.",
           "hint": "/laɪt/"
         }
       ]
@@ -716,7 +716,7 @@ module.exports = {
             "windy",
             "snowing"
           ],
-          "vi": "Cầm ô đi. Trời đang ___.",
+          "vi": "Hãy mang ô theo. Trời đang mưa.",
           "hint": "/ˈreɪnɪŋ/"
         },
         {
@@ -727,7 +727,7 @@ module.exports = {
             "rain",
             "fog"
           ],
-          "vi": "___ đang chiếu sáng hôm nay.",
+          "vi": "Hôm nay mặt trời chiếu sáng.",
           "hint": "/sʌn/"
         },
         {
@@ -738,7 +738,7 @@ module.exports = {
             "book",
             "box"
           ],
-          "vi": "Tôi đi làm bằng ___.",
+          "vi": "Tôi đi làm bằng xe buýt.",
           "hint": "/bʌs/"
         },
         {
@@ -749,7 +749,7 @@ module.exports = {
             "drive",
             "crawl"
           ],
-          "vi": "Máy bay ___ trên trời.",
+          "vi": "Máy bay bay trên bầu trời.",
           "hint": "/flaɪ/"
         },
         {
@@ -760,7 +760,7 @@ module.exports = {
             "garden",
             "closet"
           ],
-          "vi": "Nơi chờ tàu là ___.",
+          "vi": "Nơi để chờ tàu là nhà ga.",
           "hint": "/ˈsteɪʃn/"
         },
         {
@@ -771,7 +771,7 @@ module.exports = {
             "warm",
             "mild"
           ],
-          "vi": "Mặc áo khoác. Trời rất ___.",
+          "vi": "Hãy mặc áo khoác. Trời rất lạnh.",
           "hint": "/kəʊld/"
         },
         {
@@ -782,7 +782,7 @@ module.exports = {
             "plant",
             "push"
           ],
-          "vi": "Chúng tôi ___ hành lý trước chuyến đi.",
+          "vi": "Chúng tôi xếp hành lý trước chuyến đi.",
           "hint": "/pæk/"
         },
         {
@@ -793,7 +793,7 @@ module.exports = {
             "who",
             "when"
           ],
-          "vi": "Bản đồ giúp tìm ___.",
+          "vi": "Bản đồ giúp chúng ta tìm đường.",
           "hint": "/weɪ/"
         },
         {
@@ -804,7 +804,7 @@ module.exports = {
             "read",
             "rest"
           ],
-          "vi": "Cần vé để ___ tàu.",
+          "vi": "Cần có vé để đi tàu.",
           "hint": "/raɪd/"
         },
         {
@@ -815,7 +815,7 @@ module.exports = {
             "never",
             "yesterday"
           ],
-          "vi": "Gặp lại ___! (tạm biệt)",
+          "vi": "Hẹn gặp lại sau! (khi tạm biệt)",
           "hint": "/ˈleɪtə/"
         }
       ]
@@ -1241,7 +1241,7 @@ module.exports = {
             "cool",
             "heat"
           ],
-          "vi": "Trái nghĩa của nóng là ___.",
+          "vi": "Trái nghĩa của nóng là lạnh.",
           "hint": "/kəʊld/"
         },
         {
@@ -1252,7 +1252,7 @@ module.exports = {
             "cub",
             "calf"
           ],
-          "vi": "Mèo con gọi là ___.",
+          "vi": "Mèo còn nhỏ gọi là mèo con.",
           "hint": "/ˈkɪtn/"
         },
         {
@@ -1263,7 +1263,7 @@ module.exports = {
             "morning",
             "dawn"
           ],
-          "vi": "Chúng ta ngủ vào ___.",
+          "vi": "Chúng ta ngủ vào ban đêm.",
           "hint": "/naɪt/"
         },
         {
@@ -1274,7 +1274,7 @@ module.exports = {
             "sugar",
             "salt"
           ],
-          "vi": "Bánh mì làm từ ___.",
+          "vi": "Bánh mì được làm từ bột mì.",
           "hint": "/ˈflaʊə/"
         },
         {
@@ -1285,7 +1285,7 @@ module.exports = {
             "star",
             "cloud"
           ],
-          "vi": "___ sáng vào ban đêm.",
+          "vi": "Mặt trăng tỏa sáng vào ban đêm.",
           "hint": "/muːn/"
         }
       ]
@@ -1311,7 +1311,7 @@ module.exports = {
             "going",
             "gone"
           ],
-          "vi": "Cô ấy ___ đến trường mỗi ngày.",
+          "vi": "Cô ấy đến trường mỗi ngày.",
           "hint": "Ngôi 3 số ít"
         },
         {
@@ -1322,7 +1322,7 @@ module.exports = {
             "am",
             "be"
           ],
-          "vi": "Có hai quả táo — dùng ___.",
+          "vi": "Có hai quả táo.",
           "hint": "số nhiều"
         },
         {
@@ -1333,7 +1333,7 @@ module.exports = {
             "the",
             "some"
           ],
-          "vi": "Tôi có ___ chiếc ô.",
+          "vi": "Tôi có một chiếc ô.",
           "hint": "nguyên âm"
         },
         {
@@ -1344,7 +1344,7 @@ module.exports = {
             "tallest",
             "more tall"
           ],
-          "vi": "Anh ấy ___ hơn tôi.",
+          "vi": "Anh ấy cao hơn tôi.",
           "hint": "so sánh hơn"
         },
         {
@@ -1355,7 +1355,7 @@ module.exports = {
             "am",
             "be"
           ],
-          "vi": "Họ ___ đang chơi.",
+          "vi": "Bây giờ họ đang chơi.",
           "hint": "hiện tại tiếp diễn"
         },
         {
@@ -1366,7 +1366,7 @@ module.exports = {
             "are",
             "am"
           ],
-          "vi": "Đừng ___ muộn!",
+          "vi": "Đừng đến muộn!",
           "hint": "câu mệnh lệnh"
         },
         {
@@ -1377,7 +1377,7 @@ module.exports = {
             "me",
             "I"
           ],
-          "vi": "Cuốn sách này là ___.",
+          "vi": "Cuốn sách này là của tôi.",
           "hint": "đại từ sở hữu"
         },
         {
@@ -1388,7 +1388,7 @@ module.exports = {
             "didn't",
             "isn't"
           ],
-          "vi": "Chúng tôi chưa xong — ___.",
+          "vi": "Chúng tôi vẫn chưa làm xong.",
           "hint": "hiện tại hoàn thành"
         }
       ]
