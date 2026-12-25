@@ -14,8 +14,7 @@ router.get('/ledger', authorize('student'), shopController.listLedger);
 router.post('/items/:id/purchase', authorize('student'), shopController.purchase);
 router.get('/play/:slug', authorize('student'), shopController.getPlayAccess);
 router.get('/saves/:slug', authorize('student'), shopController.getSave);
-router.put('/saves/:slug', authorize('student'), shopController.putSave);
-router.delete('/saves/:slug', authorize('student'), shopController.deleteSave);
+router.post('/saves/:slug/actions', authorize('student'), shopController.runActions);
 
 router.get('/content/:slug', shopController.getContent);
 router.put('/content/:slug', authorize('admin', 'teacher'), shopController.putContent);

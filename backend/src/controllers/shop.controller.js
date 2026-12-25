@@ -68,19 +68,9 @@ exports.getSave = async (req, res) => {
   }
 };
 
-exports.putSave = async (req, res) => {
+exports.runActions = async (req, res) => {
   try {
-    const saveData = req.body?.save_data ?? req.body;
-    const data = await shopService.upsertGameSave(req.user.id, req.params.slug, saveData);
-    ok(res, data);
-  } catch (err) {
-    fail(res, err);
-  }
-};
-
-exports.deleteSave = async (req, res) => {
-  try {
-    const data = await shopService.deleteGameSave(req.user.id, req.params.slug);
+    const data = await shopService.runGameActions(req.user.id, req.params.slug, req.body?.actions);
     ok(res, data);
   } catch (err) {
     fail(res, err);

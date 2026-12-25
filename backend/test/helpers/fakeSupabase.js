@@ -12,6 +12,8 @@ const UNIQUE = {
     (r) => (r.status === 'pending' && r.student_id ? `${r.course_id}|${r.student_id}` : null),
   ],
   profiles: [(r) => r.email],
+  student_shop_purchases: [(r) => `${r.student_id}|${r.item_id}`],
+  student_game_saves: [(r) => `${r.student_id}|${r.item_slug}`],
   finances: [(r) => (r.reference_type === 'course_order' ? r.reference_id : null)],
 };
 const DEFAULTS = {

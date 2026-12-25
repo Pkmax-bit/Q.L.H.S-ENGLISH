@@ -2,520 +2,168 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Harvest Shot — English Farm</title>
-  <style>
-    /* Harvest Shot — web polish · offline Three.js */
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body {
-      width: 100%; height: 100%; overflow: hidden; background: #0a1410;
-      font-family: "Trebuchet MS", "Segoe UI", Candara, sans-serif;
-      -webkit-tap-highlight-color: transparent; touch-action: none;
-      overscroll-behavior: none;
-    }
-    #c { display: block; width: 100%; height: 100%; }
-    #ui { position: fixed; inset: 0; pointer-events: none; color: #f5f0e6; text-shadow: 0 1px 3px #000; z-index: 20; }
-    #crosshair {
-      position: absolute; left: 50%; top: 50%; width: 26px; height: 26px;
-      margin: -13px 0 0 -13px; border: 2px solid rgba(255,229,102,0.9); border-radius: 50%;
-      box-shadow: 0 0 12px rgba(157,255,122,0.4);
-      display: none;
-    }
-    #crosshair::before, #crosshair::after {
-      content: ""; position: absolute; background: rgba(255,229,102,0.85);
-    }
-    #crosshair::before { left: 50%; top: 5px; bottom: 5px; width: 2px; margin-left: -1px; }
-    #crosshair::after { top: 50%; left: 5px; right: 5px; height: 2px; margin-top: -1px; }
-    #timer-ring {
-      position: absolute; left: 50%; top: 50%; width: 48px; height: 48px;
-      margin: -24px 0 0 -24px; border-radius: 50%;
-      border: 3px solid rgba(157,255,122,0.2); border-top-color: #9dff7a;
-      display: none; opacity: 0.85; transition: border-top-color 0.15s;
-    }
-    #hud-farm, #hud-lesson { position: absolute; inset: 0; }
-    #hud-lesson { display: none; }
-    .panel {
-      position: absolute; left: 14px; top: 14px;
-      background: rgba(8,18,12,0.62);
-      padding: 12px 16px; border-radius: 14px; font-size: 15px; line-height: 1.5;
-      border: 1px solid rgba(157,255,122,0.28); min-width: 210px;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
-    }
-    #player-portrait {
-      width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #5a9e3e, #2a5a2a);
-      display: inline-flex; align-items: center; justify-content: center;
-      font-weight: 800; color: #ffe566; margin-right: 8px; vertical-align: middle;
-      border: 2px solid #ffe56666;
-    }
-    #season-badge {
-      position: absolute; right: 14px; top: 14px; padding: 10px 16px; border-radius: 12px;
-      background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.15); font-weight: 700;
-    }
-    #season-badge .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
-    #farm-actions {
-      position: absolute; left: 14px; bottom: 78px; display: flex; flex-direction: column; gap: 8px;
-      pointer-events: auto; z-index: 40;
-    }
-    #farm-actions button, .screen button.btn, #seed-bar button, #touch-bar button {
-      pointer-events: auto; cursor: pointer; border: none; border-radius: 10px;
-      padding: 12px 16px; font-weight: 700; font-size: 14px; color: #fff;
-      background: #5a9e3e; box-shadow: 0 4px 0 #3d6e2a;
-      min-height: 44px;
-    }
-    #farm-actions button:active, .screen button.btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #3d6e2a; }
-    #farm-actions button.alt { background: #3d6a9e; box-shadow: 0 4px 0 #2a4a6e; }
-    #farm-actions button.warn { background: #9e6a3d; box-shadow: 0 4px 0 #6e4a2a; }
-    #seed-bar {
-      position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%);
-      display: flex; gap: 8px; pointer-events: auto; flex-wrap: nowrap; justify-content: flex-start;
-      max-width: min(720px, 70vw); overflow-x: auto; padding: 8px 10px;
-      z-index: 40;
-      background: rgba(8, 16, 10, 0.72);
-      border: 1px solid rgba(157,255,122,0.28);
-      border-radius: 14px;
-      backdrop-filter: blur(6px);
-    }
-    #seed-bar button {
-      padding: 8px 12px; font-size: 12px; line-height: 1.25; background: #3a4a3a;
-      box-shadow: 0 3px 0 #2a322a; min-width: 76px; flex-shrink: 0;
-      color: #fff; text-shadow: none; display: flex; flex-direction: column; align-items: center; gap: 2px;
-      border: 1px solid rgba(255,255,255,0.12);
-    }
-    #seed-bar button .seed-name { font-weight: 800; font-size: 13px; color: #ffe566; }
-    #seed-bar button .seed-qty { font-size: 11px; opacity: 0.95; color: #f5f0e6; }
-    #seed-bar button.on { background: #5a9e3e; box-shadow: 0 3px 0 #3d6e2a; border-color: #9dff7a; }
-    #seed-bar button.on .seed-name { color: #fff; }
-    #seed-bar button:disabled { opacity: 0.35; cursor: default; }
-    #farm-actions button {
-      color: #fff; text-shadow: none; font-weight: 800; letter-spacing: 0.01em;
-      border: 1px solid rgba(255,255,255,0.18);
-      min-width: 148px;
-    }
-    #question-box {
-      position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
-      width: min(760px, 94vw); text-align: center; background: rgba(0,0,0,0.65);
-      padding: 14px 18px; border-radius: 12px; border: 1px solid #6b8f4e;
-    }
-    #question-box .stage { font-size: 12px; opacity: 0.75; margin-bottom: 4px; }
-    #question-box .q { font-size: 22px; font-weight: 700; color: #ffe566; }
-    #question-box .vi { font-size: 14px; color: #9dff7a; margin-top: 4px; display: none; }
-    #question-box .hint { font-size: 12px; opacity: 0.8; margin-top: 2px; }
-    #question-box .progress { margin-top: 8px; font-size: 13px; }
-    #ls-timer {
-      font-size: 22px; font-weight: 800; margin-top: 8px; color: #9dff7a;
-      font-variant-numeric: tabular-nums;
-    }
-    #ls-timer.warn { color: #ffe566; }
-    #ls-timer.danger { color: #ff6b5a; animation: pulse 0.5s infinite alternate; }
-    @keyframes pulse { from { opacity: 1; } to { opacity: 0.55; } }
-    #prog-bar { height: 8px; background: #1a2a1a; border-radius: 4px; margin-top: 6px; overflow: hidden; }
-    #prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #5a9e3e, #ffe566); transition: width 0.25s; }
-    #built-word {
-      position: absolute; left: 50%; top: 155px; transform: translateX(-50%);
-      font-size: 30px; letter-spacing: 8px; font-weight: 800; color: #9dff7a;
-      background: rgba(0,0,0,0.45); padding: 10px 18px; border-radius: 10px; min-width: 140px; text-align: center;
-      display: none;
-    }
-    #boss-hp-wrap {
-      position: absolute; left: 50%; top: 155px; transform: translateX(-50%); width: min(400px, 80vw);
-      display: none; text-align: center;
-    }
-    #boss-hp-wrap .label { font-size: 13px; margin-bottom: 4px; font-weight: 700; color: #ff8a7a; }
-    #boss-hp-bar { height: 14px; background: #3a1a1a; border-radius: 7px; overflow: hidden; border: 1px solid #ff6b5a; }
-    #boss-hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff3a2a, #ffe566); transition: width 0.2s; }
-    #player-hp { position: absolute; right: 14px; top: 14px; background: rgba(0,0,0,0.5); padding: 10px 14px; border-radius: 10px; display: none; }
-    #hint {
-      position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
-      background: rgba(0,0,0,0.55); padding: 8px 14px; border-radius: 8px; font-size: 12px; text-align: center;
-    }
-    #toast {
-      position: fixed; left: 50%; top: 18%; transform: translateX(-50%);
-      font-size: 22px; font-weight: 800; opacity: 0; transition: opacity 0.15s;
-      white-space: nowrap; z-index: 120; pointer-events: none;
-      background: rgba(0,0,0,0.72); padding: 12px 22px; border-radius: 12px;
-      border: 2px solid #6b8f4e; text-shadow: none;
-    }
-    #toast.show { opacity: 1; }
-    #toast.good { color: #ffe566; border-color: #9dff7a; }
-    #toast.bad { color: #ff6b5a; border-color: #ff6b5a; }
-    #shop-flash {
-      min-height: 1.4em; margin: 0 0 10px; font-weight: 700; font-size: 15px;
-      color: #9dff7a; transition: opacity 0.2s;
-    }
-    #shop-flash.bad { color: #ff6b5a; }
-    .screen {
-      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
-      background: rgba(6, 14, 8, 0.93); z-index: 40; pointer-events: auto; color: #f5f0e6;
-    }
-    .screen.open { display: flex; }
-    .card {
-      width: min(860px, 94vw); max-height: 92vh; overflow: auto;
-      background:
-        radial-gradient(ellipse at 18% 0%, rgba(255,229,102,0.14), transparent 42%),
-        radial-gradient(ellipse at 90% 10%, rgba(90,158,62,0.2), transparent 40%),
-        linear-gradient(165deg, #2f4530 0%, #1a281c 50%, #121c14 100%);
-      border: 2px solid #7aa35a; border-radius: 20px; padding: 26px;
-      box-shadow: 0 24px 70px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08);
-    }
-    .card h1 {
-      color: #ffe566; font-size: 38px; margin-bottom: 8px;
-      text-shadow: 0 2px 0 #3a5020, 0 8px 24px rgba(0,0,0,0.35);
-    }
-    .asset-credit { font-size: 11px; opacity: 0.65; margin-top: 12px; line-height: 1.45; }
-    .asset-credit a { color: #9dff7a; }
-    .card h2 { color: #ffe566; font-size: 24px; margin-bottom: 10px; }
-    .card p { opacity: 0.92; line-height: 1.55; margin-bottom: 10px; }
-    .steps { display: flex; gap: 10px; margin: 16px 0; flex-wrap: wrap; }
-    .steps .s {
-      flex: 1; min-width: 140px; background: rgba(0,0,0,0.28); border-radius: 12px; padding: 14px; text-align: center;
-      border: 1px solid #3a5238;
-    }
-    .steps .n { font-size: 22px; color: #ffe566; font-weight: 800; }
-    #name-wrap { margin: 16px 0 8px; text-align: left; }
-    #name-wrap label { display: block; font-size: 13px; margin-bottom: 6px; opacity: 0.9; }
-    #player-name-input {
-      width: 100%; padding: 12px 14px; border-radius: 10px; border: 2px solid #6b8f4e;
-      background: #1a2a1a; color: #f5f0e6; font-size: 16px; font-weight: 600;
-    }
-    #player-name-input:focus { outline: none; border-color: #ffe566; }
-    #start-welcome { font-size: 14px; color: #9dff7a; margin-bottom: 8px; min-height: 1.2em; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
-    .col h3 {
-      font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #a8c98a;
-      border-bottom: 1px solid #3a5238; padding-bottom: 6px; margin-bottom: 8px;
-    }
-    .lvl {
-      display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.25);
-      border-radius: 10px; padding: 10px; margin-bottom: 6px;
-    }
-    .lvl .meta { flex: 1; }
-    .lvl .name { font-weight: 700; font-size: 14px; }
-    .lvl .desc { font-size: 11px; opacity: 0.75; }
-    .lvl .reward { color: #ffe566; font-weight: 700; font-size: 13px; }
-    button.btn { background: #5a9e3e; }
-    button.btn:hover { filter: brightness(1.08); }
-    button.btn:disabled { background: #445544; color: #99aa99; cursor: default; box-shadow: none; }
-    button.btn.secondary { background: #3d5238; width: 100%; margin-top: 12px; padding: 12px; box-shadow: none; }
-    button.btn.boss { background: #9e3d3d; }
-    #shop-money { color: #9dff7a; font-size: 18px; margin-bottom: 12px; }
-    .shop-row {
-      display: flex; gap: 10px; align-items: center; background: rgba(0,0,0,0.22);
-      padding: 10px; border-radius: 10px; margin-bottom: 6px;
-    }
-    .shop-row .info { flex: 1; }
-    .shop-row .price { color: #ffe566; font-weight: 700; width: 56px; text-align: right; }
-    #shop .shop-head, #lessons .shop-head, #progress .shop-head {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; margin-bottom: 8px; position: sticky; top: 0; z-index: 3;
-      background: linear-gradient(180deg, #2f4530 65%, rgba(47,69,48,0));
-      padding: 4px 0 10px; margin-top: -4px;
-    }
-    #shop .shop-head h2, #lessons .shop-head h2, #progress .shop-head h2 { margin: 0; flex: 1; }
-    .card-close {
-      width: 40px; height: 40px; flex-shrink: 0;
-      border: 2px solid rgba(255,255,255,0.28); border-radius: 12px;
-      background: rgba(0,0,0,0.55); color: #fff; font-size: 24px; font-weight: 800;
-      line-height: 1; cursor: pointer; pointer-events: auto;
-      display: inline-flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
-    }
-    .card-close:hover { background: #9e3d3d; border-color: #ff8a7a; }
-    .stars { color: #ffe566; font-size: 28px; letter-spacing: 4px; margin: 8px 0; }
-    #result-vi {
-      text-align: left; background: rgba(0,0,0,0.28); border-radius: 10px;
-      padding: 12px; margin: 10px 0; font-size: 13px; line-height: 1.55; max-height: 180px; overflow: auto;
-      display: none; white-space: pre-wrap;
-    }
-    #tutorial {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50; display: none;
-      align-items: center; justify-content: center; pointer-events: auto; color: #f5f0e6;
-    }
-    #tutorial.open { display: flex; }
-    #tutorial .box {
-      background: #243124; border: 2px solid #ffe566; border-radius: 14px; padding: 22px; max-width: 420px; text-align: center;
-    }
-    #audio-dock {
-      position: fixed; right: 14px; bottom: 18px; z-index: 45; pointer-events: auto;
-      display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.55);
-      padding: 8px 12px; border-radius: 10px;
-    }
-    #mute-btn {
-      border: none; border-radius: 8px; padding: 8px 12px; font-weight: 700;
-      background: #3d5238; color: #f5f0e6; cursor: pointer; font-size: 13px;
-    }
-    #vol-slider { width: 80px; accent-color: #5a9e3e; }
-    .prog-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; text-align: left;
-    }
-    @media (max-width: 720px) { .prog-grid { grid-template-columns: 1fr; } }
-    .prog-card {
-      background: rgba(0,0,0,0.28); border: 1px solid #3a5238; border-radius: 12px; padding: 14px;
-    }
-    .prog-card .label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #a8c98a; margin-bottom: 6px; }
-    .prog-card .value { font-size: 22px; font-weight: 800; color: #ffe566; }
-    .prog-card .sub { font-size: 13px; opacity: 0.85; margin-top: 4px; line-height: 1.4; }
-    .prog-bar-wrap { height: 10px; background: #1a2a1a; border-radius: 5px; margin-top: 8px; overflow: hidden; }
-    .prog-bar-fill { height: 100%; background: linear-gradient(90deg, #5a9e3e, #ffe566); width: 0%; transition: width 0.3s; }
-    #prog-vip-list, #prog-boss-list { font-size: 13px; line-height: 1.55; margin-top: 4px; }
-    #touch-ui {
-      position: fixed; inset: 0; z-index: 25; pointer-events: none; display: none;
-    }
-    #touch-ui.on { display: block; }
-    #stick-zone {
-      position: absolute; left: 18px; bottom: 24px; width: 120px; height: 120px;
-      pointer-events: auto; touch-action: none;
-    }
-    #stick-base {
-      width: 120px; height: 120px; border-radius: 50%;
-      background: rgba(0,0,0,0.35); border: 2px solid rgba(157,255,122,0.35);
-      position: relative;
-    }
-    #stick-knob {
-      width: 52px; height: 52px; border-radius: 50%;
-      background: rgba(90,158,62,0.85); border: 2px solid #ffe566;
-      position: absolute; left: 34px; top: 34px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    }
-    #touch-bar {
-      position: absolute; right: 14px; bottom: 24px;
-      display: flex; flex-direction: column; gap: 10px; pointer-events: auto;
-    }
-    #touch-bar button {
-      width: 72px; height: 72px; border-radius: 50%; padding: 0; font-size: 13px;
-      box-shadow: 0 6px 0 #3d6e2a; line-height: 1.15;
-    }
-    #touch-bar button.fire { background: #c45a3a; box-shadow: 0 6px 0 #8a3a28; width: 84px; height: 84px; font-size: 15px; }
-    #touch-bar button.plant { background: #3d6a9e; box-shadow: 0 6px 0 #2a4a6e; }
-    #touch-bar button.water { background: #2a8a9e; box-shadow: 0 6px 0 #1a5a6e; }
-    #touch-hint {
-      position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%);
-      background: rgba(0,0,0,0.55); padding: 8px 12px; border-radius: 8px;
-      font-size: 12px; text-align: center; pointer-events: none; max-width: 90vw;
-    }
-    @media (max-width: 720px) {
-      .card { padding: 18px; border-radius: 14px; }
-      .card h1 { font-size: 28px; }
-      .panel { font-size: 14px; min-width: 160px; padding: 10px 12px; }
-      #farm-actions { bottom: 160px; }
-      #farm-actions button { padding: 14px 16px; font-size: 15px; }
-      #seed-bar { bottom: 148px; }
-      #hint { display: none; }
-      #audio-dock { bottom: auto; top: 12px; right: 12px; left: auto; }
-      #season-badge { top: auto; bottom: 148px; right: 14px; }
-      #question-box .q { font-size: 18px; }
-      #toast { font-size: 18px; white-space: normal; max-width: 90vw; text-align: center; }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-  <div id="start" class="screen open">
-    <div class="card" style="text-align:center;max-width:560px">
-      <h1>HARVEST SHOT</h1>
-      <p>Học tiếng Anh bằng cách <b>bắn đáp án</b> · nông trại <b>6 mùa</b> · <b>VIP Garden</b> · boss mở cây đặc biệt.</p>
-      <div id="start-welcome"></div>
-      <div id="name-wrap">
-        <label for="player-name-input">Tên nông dân của bạn</label>
-        <input id="player-name-input" type="text" maxlength="40" placeholder="Nhập tên..." autocomplete="off" />
-      </div>
-      <div class="steps">
-        <div class="s"><div class="n">1</div>Học bài<br/><small>≥70% đạt</small></div>
-        <div class="s"><div class="n">2</div>Mua hạt<br/><small>cửa hàng</small></div>
-        <div class="s"><div class="n">3</div>Trồng &amp; bắn<br/><small>F tưới nước</small></div>
-      </div>
-      <button class="btn" id="btn-start" style="font-size:17px;padding:14px 32px">Vào nông trại</button>
-      <button type="button" class="btn secondary" id="btn-back-web" style="margin-top:10px">Quay về web</button>
-      <p class="asset-credit">
-        3D props: <a href="https://kenney.nl/assets/nature-kit" target="_blank" rel="noreferrer">Kenney Nature Kit</a> (CC0)
-      </p>
+<body data-mode="menu">
+  <canvas id="c" aria-label="Nông trại 3D. Dùng phím mũi tên để chọn ô đất, Enter để trồng, tưới hoặc thu hoạch."></canvas>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-book" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5c3-1.5 6-1.5 9 .6 3-2.1 6-2.1 9-.6v14c-3-1.5-6-1.5-9 .6-3-2.1-6-2.1-9-.6z"/><path d="M12 6.5v12" stroke="rgba(0,0,0,.3)" stroke-width="1.6"/></symbol>
+    <symbol id="i-shop" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h16l-1.6 10.2a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8z"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9.5v5h4l5.5 4.5V5L7 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9.5v5h4l5.5 4.5V5L7 9.5z"/><path d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.6"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.9l11-6.8a1 1 0 0 0 0-1.8l-11-6.8A1 1 0 0 0 8 5.2z"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="#e09a10"/><circle cx="12" cy="12" r="8" fill="#ffd24a"/><path d="m12 7 1.5 3.2 3.5.4-2.6 2.4.7 3.5L12 14.8l-3.1 1.7.7-3.5L7 10.6l3.5-.4z" fill="#e09a10"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="currentColor"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24" fill="currentColor"><path d="m3 8 4.5 4L12 5l4.5 7L21 8l-1.8 10.5H4.8z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5C5 15.5 2.5 12 2.5 8.5a4.8 4.8 0 0 1 9.5-1.8 4.8 4.8 0 0 1 9.5 1.8c0 3.5-2.5 7-9.5 12z"/></symbol>
+    <symbol id="i-fire" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 2c.5 4 5.5 6 5.5 12a6 6 0 0 1-12 0c0-2.5 1.2-4 2.5-5 .2 1.7.8 2.5 1.7 3 .3-4-.2-7 2.3-10z"/></symbol>
+    <symbol id="i-land" viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 15 12 9.5 21.5 15 12 20.5z" fill="#7a4a28"/><path d="M12 13V6" stroke="#4f9a3d" stroke-width="2"/><path d="M12 8c-4 0-5-2-5-4 3 0 5 1 5 4zm0 0c0-3 2-4 5-4 0 2-1 4-5 4z" fill="#6cb644"/></symbol>
+    <symbol id="i-aim" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="3.2"/></symbol>
+    <symbol id="i-ear" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18 8.5 6h2L15 18h-2.7l-.9-2.6H7.5L6.6 18zm4.2-4.7h2.5L9.5 9.5z"/><path d="M17.5 9a4 4 0 0 1 0 6M20 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-flower" viewBox="0 0 100 100" fill="currentColor"><circle cx="78.7" cy="61.8" r="16.5"/><circle cx="61.9" cy="78.6" r="16.5"/><circle cx="38.2" cy="78.7" r="16.5"/><circle cx="21.4" cy="61.9" r="16.5"/><circle cx="21.3" cy="38.2" r="16.5"/><circle cx="38.1" cy="21.4" r="16.5"/><circle cx="61.8" cy="21.3" r="16.5"/><circle cx="78.6" cy="38.1" r="16.5"/><circle cx="50" cy="50" r="31"/></symbol>
+  </svg>
+
+  <!-- Vườn -->
+  <div class="hud farm-only" id="hud-top">
+    <button type="button" id="ui-progress" class="chip" title="Tiến độ (P)">
+      <span id="portrait" aria-hidden="true">N</span><span id="player-name">Nông dân</span>
+    </button>
+    <span class="chip coin"><svg class="i" aria-hidden="true"><use href="#i-coin"/></svg><b class="coins">0</b><span class="sr">xu</span></span>
+    <button type="button" id="season" class="chip" title="Đổi mùa (M)"><i id="season-dot"></i><span id="season-name">Xuân</span></button>
+  </div>
+  <button type="button" id="goal" class="farm-only" hidden>
+    <span class="play"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></span>
+    <span class="info"><small>Việc tiếp theo</small><b id="goal-title"></b><small id="goal-note"></small></span>
+  </button>
+  <button type="button" id="view-toggle" class="farm-only">Vườn ★ →</button>
+  <div class="farm-only" id="dock">
+    <div id="seed-bar" role="group" aria-label="Chọn hạt giống"></div>
+    <div id="actions">
+      <button type="button" class="btn" id="ui-lessons"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Học bài</button>
+      <button type="button" class="btn sun" id="ui-shop"><svg class="i" aria-hidden="true"><use href="#i-shop"/></svg>Cửa hàng</button>
     </div>
   </div>
 
-  <div id="tutorial">
-    <div class="box" style="position:relative">
-      <button type="button" class="card-close" id="btn-tut-x" title="Đóng" aria-label="Đóng" style="position:absolute;top:10px;right:10px">×</button>
-      <h2 style="color:#ffe566;margin-bottom:10px;padding-right:36px">Hướng dẫn nhanh</h2>
-      <p id="tut-text" style="line-height:1.5;margin-bottom:14px"></p>
-      <button class="btn" id="tut-ok">Đã hiểu <span style="opacity:.75;font-size:13px;margin-left:6px">[F]</span></button>
+  <!-- Bài học -->
+  <div class="lesson-only" id="lesson-top">
+    <div id="lesson-bar">
+      <button type="button" id="btn-pause" aria-label="Tạm dừng"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></button>
+      <div class="grow">
+        <div class="line"><span id="stage-name"></span><span id="lesson-count"></span></div>
+        <div class="meter"><i id="lesson-meter"></i></div>
+      </div>
+      <span id="lives" role="img"></span>
     </div>
+    <div id="question">
+      <div class="meter time"><i id="timer"></i></div>
+      <p id="sentence" aria-live="polite"></p>
+      <p id="hint"></p>
+      <button type="button" id="speak" aria-label="Nghe lại từ" hidden><svg class="i" aria-hidden="true"><use href="#i-sound"/></svg></button>
+      <p id="feedback" role="status"></p>
+      <span id="streak"></span>
+    </div>
+    <div id="built" role="img"></div>
   </div>
+  <div id="hurt" aria-hidden="true"></div>
 
-  <div id="lessons" class="screen">
+  <div id="sound">
+    <button type="button" id="mute" aria-label="Tắt âm thanh"><svg class="i" aria-hidden="true"><use href="#i-sound"/></svg></button>
+    <input type="range" id="volume" min="0" max="1" step="0.05" value="0.7" aria-label="Âm lượng" />
+  </div>
+  <div id="toast" role="status"></div>
+
+  <!-- Các bảng -->
+  <section id="start" class="screen open">
+    <div class="card center small">
+      <h1>Harvest Shot</h1>
+      <p id="welcome">Đang mở nông trại…</p>
+      <ol class="steps">
+        <li><svg class="i" aria-hidden="true"><use href="#i-aim"/></svg>Bắn đáp án đúng, nhận xu</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-land"/></svg>Mua hạt, trồng và tưới</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-crown"/></svg>Hạ boss, mở cây ★</li>
+      </ol>
+      <button type="button" class="btn big" id="btn-start" disabled>Đang tải…</button>
+      <a class="btn big" id="open-shop" href="/shop" target="_top" hidden>Mở Cửa hàng game</a>
+      <p class="credit">Mô hình cây: <a href="https://kenney.nl/assets/nature-kit" target="_blank" rel="noreferrer">Kenney Nature Kit</a> (CC0)</p>
+    </div>
+  </section>
+
+  <section id="tutorial" class="screen" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+    <div class="card center small">
+      <h2 id="tut-title">Chăm vườn thật dễ</h2>
+      <ol class="steps">
+        <li><i class="dot" style="--c:#a8734a"></i>Chạm ô đất trống để <b>trồng</b></li>
+        <li><i class="dot" style="--c:#4aa8ff"></i>Chạm cây có vòng xanh để <b>tưới</b></li>
+        <li><i class="dot" style="--c:#ffd24a"></i>Chạm cây có vòng vàng để <b>thu hoạch</b></li>
+      </ol>
+      <p>Hết hạt thì vào <b>Học bài</b> kiếm xu. Giữ và rê để làm cả luống.</p>
+      <p class="keys">Bàn phím: mũi tên chọn ô, Enter để làm, số 1 đến 9 chọn hạt, L học bài, B cửa hàng.</p>
+      <button type="button" class="btn big" id="tut-ok" data-focus>Bắt đầu trồng</button>
+    </div>
+  </section>
+
+  <section id="lessons" class="screen" role="dialog" aria-modal="true" aria-labelledby="lessons-title">
     <div class="card">
-      <div class="shop-head">
-        <h2>Bài học &amp; Boss</h2>
-        <button type="button" class="card-close" id="btn-lessons-x" title="Đóng" aria-label="Đóng">×</button>
+      <header><h2 id="lessons-title">Chọn màn</h2><button type="button" class="close" data-close data-focus aria-label="Đóng"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <p>Đúng từ 70% là đạt, từ 90% được 3 sao. Đúng 3 câu liền trở lên được thêm 5 xu mỗi câu.</p>
+      <div class="beds">
+        <div><h3><svg class="i" aria-hidden="true"><use href="#i-aim"/></svg>Điền từ</h3><div id="fill-list" class="blooms"></div></div>
+        <div><h3><svg class="i" aria-hidden="true"><use href="#i-ear"/></svg>Nghe và ghép chữ</h3><div id="vocab-list" class="blooms"></div></div>
+        <div><h3><svg class="i" aria-hidden="true"><use href="#i-crown"/></svg>Boss</h3><div id="boss-list" class="blooms"></div></div>
       </div>
-      <p>Hoàn thành ≥6 màn thường để mở <b>Word Worm</b>. Đạt ≥70% đúng mới mở khóa màn. Streak đúng = bonus coins.</p>
-      <div class="grid">
-        <div class="col"><h3>Điền từ (theo số câu · timer)</h3><div id="fill-list"></div></div>
-        <div class="col"><h3>Từ vựng (ghép chữ)</h3><div id="vocab-list"></div></div>
-      </div>
-      <div class="col" style="margin-top:14px"><h3>Boss VIP</h3><div id="boss-list"></div></div>
     </div>
-  </div>
+  </section>
 
-  <div id="progress" class="screen">
-    <div class="card" style="max-width:640px">
-      <div class="shop-head">
-        <h2>Tiến độ học</h2>
-        <button type="button" class="card-close" id="btn-progress-x" title="Đóng" aria-label="Đóng">×</button>
-      </div>
-      <p id="prog-player-line" style="margin-bottom:4px">Nông dân</p>
-      <div class="prog-grid">
-        <div class="prog-card">
-          <div class="label">Điền từ</div>
-          <div class="value" id="prog-fill">0 / 0</div>
-          <div class="prog-bar-wrap"><div class="prog-bar-fill" id="prog-fill-bar"></div></div>
-        </div>
-        <div class="prog-card">
-          <div class="label">Từ vựng</div>
-          <div class="value" id="prog-vocab">0 / 0</div>
-          <div class="prog-bar-wrap"><div class="prog-bar-fill" id="prog-vocab-bar"></div></div>
-        </div>
-        <div class="prog-card">
-          <div class="label">Boss đã thắng</div>
-          <div class="value" id="prog-boss">0 / 0</div>
-          <div class="sub" id="prog-boss-list"></div>
-        </div>
-        <div class="prog-card">
-          <div class="label">Streak tốt nhất</div>
-          <div class="value" id="prog-streak">0</div>
-          <div class="sub" id="prog-daily">Daily: —</div>
-        </div>
-      </div>
-      <div class="prog-card" style="margin-bottom:12px">
-        <div class="label">VIP Garden đã mở</div>
-        <div id="prog-vip-list" class="sub">Chưa có</div>
-      </div>
-      <div class="prog-card" style="margin-bottom:14px">
-        <div class="label">Tổng quan</div>
-        <div class="value" id="prog-total" style="font-size:18px">0%</div>
-        <div class="prog-bar-wrap"><div class="prog-bar-fill" id="prog-total-bar"></div></div>
-        <div class="sub" id="prog-coins-line" style="margin-top:8px"></div>
-      </div>
-      <button class="btn secondary" id="btn-progress-close">Đóng</button>
-    </div>
-  </div>
-
-  <div id="shop" class="screen">
+  <section id="shop" class="screen" role="dialog" aria-modal="true" aria-labelledby="shop-title">
     <div class="card">
-      <div class="shop-head">
-        <h2>Cửa hàng</h2>
-        <button type="button" class="card-close" id="btn-shop-x" title="Đóng cửa hàng" aria-label="Đóng">×</button>
-      </div>
-      <div id="shop-money">Coins: 0</div>
-      <div id="shop-flash"></div>
-      <h3 style="color:#a8c98a;font-size:13px;margin:8px 0">Hạt thường — đất giữa</h3>
-      <div id="shop-normal"></div>
-      <h3 style="color:#ffe566;font-size:13px;margin:12px 0 8px">Hạt VIP — chỉ VIP Garden</h3>
-      <div id="shop-vip"></div>
-      <div class="shop-row" style="margin-top:10px">
-        <div class="info"><b>Mở thêm đất (+3 ô)</b><div style="font-size:12px;opacity:.75">Tối đa 5 hàng · đất thường</div></div>
-        <div class="price">50¢</div>
-        <button class="btn" id="buy-land">Mua</button>
-      </div>
-      <button class="btn secondary" id="btn-shop-close">Đóng cửa hàng</button>
+      <header><h2 id="shop-title">Cửa hàng hạt giống</h2><span class="chip coin"><svg class="i" aria-hidden="true"><use href="#i-coin"/></svg><b class="coins">0</b><span class="sr">xu</span></span>
+        <button type="button" class="close" data-close data-focus aria-label="Đóng"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <h3>Hạt thường</h3><div id="shop-normal" class="packets"></div>
+      <h3>Hạt ★ cho vườn đặc biệt</h3><div id="shop-vip" class="packets"></div>
+      <h3>Mở rộng vườn</h3><div id="shop-land" class="packets"></div>
     </div>
-  </div>
+  </section>
 
-  <div id="result" class="screen">
-    <div class="card" style="text-align:center;max-width:480px;position:relative">
-      <button type="button" class="card-close" id="btn-result-x" title="Đóng" aria-label="Đóng" style="position:absolute;top:14px;right:14px">×</button>
-      <h2 id="result-title" style="padding-right:36px">Hoàn thành!</h2>
-      <div class="stars" id="result-stars">★★★</div>
+  <section id="progress" class="screen" role="dialog" aria-modal="true" aria-labelledby="progress-title">
+    <div class="card small">
+      <header><h2 id="progress-title">Tiến độ của bạn</h2><button type="button" class="close" data-close data-focus aria-label="Đóng"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+      <div id="progress-body"></div>
+    </div>
+  </section>
+
+  <section id="pause" class="screen" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="card center small">
+      <h2 id="pause-title">Tạm dừng</h2>
+      <p>Đồng hồ đang dừng. Nếu kết thúc bây giờ, bạn vẫn nhận xu cho các câu đã đúng.</p>
+      <button type="button" class="btn big" id="btn-resume" data-focus>Chơi tiếp</button>
+      <button type="button" class="btn plain" id="btn-quit">Kết thúc màn</button>
+    </div>
+  </section>
+
+  <section id="result" class="screen" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="card center small">
+      <h2 id="result-title" role="status"></h2>
+      <div id="result-stars" role="img"></div>
       <p id="result-body"></p>
-      <div id="result-vi"></div>
-      <button class="btn" id="btn-result-ok" style="padding:12px 24px;margin-top:8px">Về nông trại</button>
+      <div id="result-seeds" class="packets"></div>
+      <button type="button" class="btn big" id="result-retry" hidden>Gửi lại</button>
+      <div id="result-actions">
+        <button type="button" class="btn big" id="result-next"></button>
+        <button type="button" class="btn sun" id="result-again">Chơi lại</button>
+        <button type="button" class="btn plain" id="result-home">Về vườn</button>
+      </div>
+      <div id="result-review"></div>
     </div>
-  </div>
+  </section>
 
-  <div id="audio-dock">
-    <button type="button" id="mute-btn" title="Bật/tắt âm thanh">🔊 Âm</button>
-    <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.7" title="Âm lượng" />
-  </div>
-
-  <div id="ui">
-    <div id="crosshair"></div>
-    <div id="timer-ring"></div>
-    <div id="hud-farm">
-      <div class="panel">
-        <div style="margin-bottom:6px">
-          <span id="player-portrait">?</span>
-          <span style="font-weight:700;color:#ffe566" id="hud-player-name">Nông dân</span>
-        </div>
-        <div>Coins: <b id="coins">0</b></div>
-        <div id="seed-counts" style="font-size:12px;margin-top:4px"></div>
-        <div style="font-size:12px;opacity:.8;margin-top:4px">Đất: <span id="plots">9</span> · VIP: 6 ô</div>
-        <div style="font-size:11px;opacity:.7;margin-top:4px">F = tưới cây đang lớn</div>
-      </div>
-      <div id="season-badge"><span class="dot" id="season-dot"></span><span id="season-name">Xuân</span></div>
-      <div id="farm-actions">
-        <button type="button" id="ui-lessons">Học bài / Boss</button>
-        <button type="button" class="alt" id="ui-shop">Cửa hàng</button>
-        <button type="button" class="warn" id="ui-season">Đổi mùa</button>
-        <button type="button" id="ui-progress" style="background:#6a5a9e;box-shadow:0 4px 0 #4a3a6e">Tiến độ</button>
-      </div>
-      <div id="seed-bar"></div>
-      <div id="hint">Giữ chuột phải để nhìn · Click nút menu / hạt giống · E trồng · F tưới · LMB thu</div>
-    </div>
-    <div id="hud-lesson">
-      <div id="question-box">
-        <div class="stage" id="ls-stage">Stage</div>
-        <div class="q" id="ls-q">Question</div>
-        <div class="vi" id="ls-vi"></div>
-        <div class="hint" id="ls-hint"></div>
-        <div id="ls-timer">⏱ 10s</div>
-        <div class="progress" id="ls-prog">1 / 10 · Streak: <span id="ls-streak">0</span></div>
-        <div id="prog-bar"><div id="prog-fill"></div></div>
-      </div>
-      <div id="built-word">_</div>
-      <div id="boss-hp-wrap">
-        <div class="label" id="boss-name-label">Boss</div>
-        <div id="boss-hp-bar"><div id="boss-hp-fill"></div></div>
-      </div>
-      <div id="player-hp">HP: <span id="p-hp">3</span></div>
-      <div class="panel" style="right:14px;left:auto;top:14px" id="lesson-stats">
-        <div>Đúng: <span id="ls-correct">0</span></div>
-        <div>Sai: <span id="ls-wrong">0</span></div>
-      </div>
-      <div id="hint">Bắn mục tiêu đúng · mỗi câu 10s · ESC thoát</div>
-    </div>
-    <div id="toast"></div>
-  </div>
-  <div id="touch-ui">
-    <div id="stick-zone" aria-label="Di chuyển">
-      <div id="stick-base"><div id="stick-knob"></div></div>
-    </div>
-    <div id="touch-bar">
-      <button type="button" class="fire" id="touch-fire">Bắn</button>
-      <button type="button" class="plant" id="touch-plant">Trồng</button>
-      <button type="button" class="water" id="touch-water">Tưới</button>
-    </div>
-    <div id="touch-hint">Kéo màn hình để nhìn · Stick trái để đi · Bắn / Trồng / Tưới bên phải</div>
-  </div>
-
-  <canvas id="c"></canvas>
-
-  <!-- Offline-first three@0.160.0; sync CDN fallback nếu thiếu vendor -->
   <script src="vendor/three.min.js"></script>
-  <script>
-    if (typeof THREE === "undefined") {
-      document.write("<scr" + "ipt src=\"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js\"></scr" + "ipt>");
-    }
-  </script>
-  <script>
-    (function () {
-      if (typeof THREE !== "undefined") return;
-      var box = document.createElement("div");
-      box.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#0a1410;color:#f5f0e6;font:16px Trebuchet MS,Segoe UI,sans-serif;padding:24px;text-align:center";
-      box.innerHTML = "<div><h2 style='color:#ffe566;margin-bottom:12px'>Không tải được Three.js</h2><p>Thiếu <code>vendor/three.min.js</code> và không có mạng.</p><p style='opacity:.7;margin-top:10px;font-size:13px'>Chạy <code>download-vendor.ps1</code> trong thư mục prototype.</p></div>";
-      document.body.appendChild(box);
-    })();
-  </script>
   <script src="vendor/GLTFLoader.js"></script>
   <script src="js/content.js"></script>
   <script src="js/audio.js"></script>

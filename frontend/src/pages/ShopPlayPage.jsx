@@ -12,7 +12,6 @@ export default function ShopPlayPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const iframeRef = useRef(null)
-  const saveTimer = useRef(null)
   const studentName = (user?.full_name || user?.name || '').trim()
   const [item, setItem] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -57,83 +56,44 @@ export default function ShopPlayPage() {
     }
 
     const onMessage = async (ev) => {
-      if (ev.origin !== window.location.origin) return
+      if (ev.origin !== window.location.origin || ev.source !== iframeRef.current?.contentWindow) return
       const d = ev.data
       if (!d || d.source !== MSG_GAME) return
 
       if (d.type === 'ready') {
         setSyncState('syncing')
         try {
-          const [row, content] = await Promise.all([
+          const [data, content] = await Promise.all([
             shopService.getSave(slug),
-            shopService.getContent(slug).catch(() => null),
+            shopService.getContent(slug),
           ])
-          postToGame({
-            type: 'cloud-save',
-            payload: row?.save_data || null,
-            playerName: studentName || null,
-          })
-          if (content?.payload) {
-            postToGame({
-              type: 'content-pack',
-              payload: content.payload,
-            })
-          }
-          setSyncState(row?.save_data ? 'saved' : 'idle')
+          postToGame({ type: 'init', ...data, content: content.payload, playerName: studentName })
+          setSyncState('saved')
         } catch (err) {
+          // Không mở game với vườn trống: học sinh sẽ tưởng mất hết tiến độ
           console.error('cloud load', err)
-          postToGame({
-            type: 'cloud-save',
-            payload: null,
-            playerName: studentName || null,
-          })
-          setSyncState('error')
+          setError('Chưa tải được nông trại của bạn. Hãy kiểm tra mạng rồi thử lại.')
         }
         return
       }
 
-      if (d.type === 'save' && d.payload) {
-        clearTimeout(saveTimer.current)
-        setSyncState('syncing')
-        const toStore = {
-          ...d.payload,
-          playerName: studentName || d.payload.playerName || '',
-        }
-        saveTimer.current = setTimeout(async () => {
-          try {
-            await shopService.putSave(slug, toStore)
-            setSyncState('saved')
-          } catch (err) {
-            console.error('cloud save', err)
-            setSyncState('error')
-          }
-        }, 600)
-        return
-      }
-
-      if (d.type === 'clear-save') {
-        clearTimeout(saveTimer.current)
+      // Xu, hạt và kết quả bài do máy chủ tính; ở đây chỉ chuyển việc đã làm lên và bản lưu mới về
+      if (d.type === 'actions') {
         setSyncState('syncing')
         try {
-          await shopService.deleteSave(slug)
-          setSyncState('idle')
+          const data = await shopService.runGameActions(slug, d.actions)
+          postToGame({ type: 'actions-result', id: d.id, data })
+          setSyncState('saved')
         } catch (err) {
-          console.error('cloud clear', err)
+          console.error('cloud save', err)
+          postToGame({ type: 'actions-result', id: d.id, error: err.response?.data?.message || 'Mất kết nối, hãy thử lại' })
           setSyncState('error')
         }
-        return
-      }
-
-      if (d.type === 'exit') {
-        navigate('/shop')
       }
     }
 
     window.addEventListener('message', onMessage)
-    return () => {
-      window.removeEventListener('message', onMessage)
-      clearTimeout(saveTimer.current)
-    }
+    return () => window.removeEventListener('message', onMessage)
   }, [item, slug, studentName])
 
   if (loading) {
@@ -169,33 +129,42 @@ export default function ShopPlayPage() {
     return (
       <div className="max-w-md mx-auto text-center space-y-4 py-16">
         <p className="text-sm text-rose-600">{error || 'Lỗi'}</p>
-        <Link to="/shop" className="text-sm font-semibold text-primary-700">← Cửa hàng</Link>
+        <div className="flex justify-center items-center gap-4">
+          <button
+            type="button"
+            onClick={load}
+            className="rounded-2xl bg-primary-600 text-white text-sm font-semibold px-4 py-2.5 hover:bg-primary-700"
+          >
+            Thử lại
+          </button>
+          <Link to="/shop" className="text-sm font-semibold text-primary-700">← Cửa hàng</Link>
+        </div>
       </div>
     )
   }
 
   const syncLabel =
-    syncState === 'syncing' ? 'Đang đồng bộ…'
-      : syncState === 'saved' ? 'Đã lưu cloud'
-        : syncState === 'error' ? 'Lỗi đồng bộ'
-          : 'Cloud sẵn sàng'
+    syncState === 'syncing' ? 'Đang lưu…'
+      : syncState === 'saved' ? 'Đã lưu'
+        : syncState === 'error' ? 'Chưa lưu được'
+          : ''
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black flex flex-col">
-      <div className="shrink-0 flex items-center gap-3 px-3 py-2 bg-stone-950/95 border-b border-white/10 text-white">
+    <div className="fixed inset-0 z-[99] bg-[#a9dcf5] flex flex-col">
+      <div className="shrink-0 flex items-center gap-3 px-3 py-2 bg-[#1f5a23] text-white">
         <button
           type="button"
           onClick={() => navigate('/shop')}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-white/80 hover:text-white"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-white min-h-10"
         >
           <ArrowLeft className="h-4 w-4" /> Thoát
         </button>
         <span className="text-sm font-semibold truncate flex-1">{item.title}</span>
         <span
           className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
-            syncState === 'error' ? 'text-rose-300' : 'text-white/60'
+            syncState === 'error' ? 'text-amber-200' : 'text-white/85'
           }`}
-          title="Tiến độ game lưu trên Supabase"
+          title="Tiến độ lưu theo tài khoản của bạn"
         >
           {syncState === 'error' ? <CloudOff className="h-3.5 w-3.5" /> : <Cloud className="h-3.5 w-3.5" />}
           {syncState === 'syncing' ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
@@ -206,9 +175,8 @@ export default function ShopPlayPage() {
         ref={iframeRef}
         title={item.title}
         src={item.play_path}
-        className="flex-1 w-full border-0 bg-black"
-        allow="fullscreen; gamepad; autoplay"
-        allowFullScreen
+        className="flex-1 w-full border-0"
+        allow="autoplay"
       />
     </div>
   )

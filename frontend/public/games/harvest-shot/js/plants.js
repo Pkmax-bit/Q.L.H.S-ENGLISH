@@ -511,52 +511,7 @@
       return build(type, stage, color, !!crop?.vip);
     }
 
-    function harvestBurst(scene, pos, color) {
-      const bits = [];
-      for (let i = 0; i < 14; i++) {
-        const geo = i % 3 === 0
-          ? new THREE.OctahedronGeometry(0.05, 0)
-          : new THREE.SphereGeometry(0.05, 5, 5);
-        const m = new THREE.Mesh(
-          geo,
-          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 })
-        );
-        m.position.copy(pos);
-        m.position.y += 0.55;
-        m.userData.vel = new THREE.Vector3((Math.random() - 0.5) * 3.5, 2.2 + Math.random() * 2.5, (Math.random() - 0.5) * 3.5);
-        m.userData.spin = (Math.random() - 0.5) * 0.3;
-        scene.add(m);
-        bits.push(m);
-      }
-      const light = new THREE.PointLight(color, 2.4, 5);
-      light.position.copy(pos);
-      light.position.y += 0.8;
-      scene.add(light);
-      const t0 = performance.now();
-      (function anim() {
-        const t = (performance.now() - t0) / 550;
-        if (t >= 1) {
-          for (const b of bits) {
-            scene.remove(b);
-            b.geometry.dispose();
-            b.material.dispose();
-          }
-          scene.remove(light);
-          return;
-        }
-        for (const b of bits) {
-          b.position.addScaledVector(b.userData.vel, 0.016);
-          b.userData.vel.y -= 0.13;
-          b.rotation.x += b.userData.spin;
-          b.rotation.z += b.userData.spin;
-          b.material.opacity = 1 - t;
-        }
-        light.intensity = 2.4 * (1 - t);
-        requestAnimationFrame(anim);
-      })();
-    }
-
-    return { makePlantMesh, harvestBurst, build };
+    return { makePlantMesh };
   }
 
   global.HS_PLANTS = { createPlantKit };

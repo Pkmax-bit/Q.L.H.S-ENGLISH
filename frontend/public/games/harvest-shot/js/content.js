@@ -201,28 +201,28 @@
   ];
 
   const SEASONS = [
-    { id: "spring", name: "Xuân", color: "#7ecf6a", sky: 0x9fd4ff, ground: 0x5a9e4a, plot: 0x6b4423, hemi: 0xe8ffe8, sun: 0xfff2d0, sunIntensity: 1.15, growMul: 1.1, payoutMul: 1, vipMul: 1, fog: 0x9fd4ff, fogNear: 22, fogFar: 58, particle: "petal", ambientGain: 0.35 },
-    { id: "summer", name: "Hạ", color: "#ffe566", sky: 0x5eb0ff, ground: 0x6bb34a, plot: 0x7a5030, hemi: 0xfff8e0, sun: 0xffe8a0, sunIntensity: 1.35, growMul: 1, payoutMul: 1.1, vipMul: 1, fog: 0x5eb0ff, fogNear: 28, fogFar: 65, particle: "dust", ambientGain: 0.4 },
-    { id: "autumn", name: "Thu", color: "#ff9a3c", sky: 0xffc98a, ground: 0x8a7a3a, plot: 0x5c3a1e, hemi: 0xffe0c0, sun: 0xffc080, sunIntensity: 1.0, growMul: 1, payoutMul: 1, vipMul: 1.15, fog: 0xffc98a, fogNear: 18, fogFar: 50, particle: "leaf", ambientGain: 0.3 },
-    { id: "winter", name: "Đông", color: "#c8e0ff", sky: 0xc8d8ea, ground: 0xc0d0c8, plot: 0x4a3a2a, hemi: 0xe8f0ff, sun: 0xe8f0ff, sunIntensity: 0.75, growMul: 0.75, payoutMul: 1.05, vipMul: 1, fog: 0xc8d8ea, fogNear: 14, fogFar: 45, particle: "snow", ambientGain: 0.25 },
-    { id: "rain", name: "Mùa mưa", color: "#5a8aaa", sky: 0x5a7088, ground: 0x3a6a3a, plot: 0x3d2817, hemi: 0xa0b0c0, sun: 0xb0c0d0, sunIntensity: 0.55, growMul: 1.05, payoutMul: 1, vipMul: 1, fog: 0x5a7088, fogNear: 10, fogFar: 40, particle: "rain", ambientGain: 0.45 },
-    { id: "festival", name: "Lễ hội", color: "#ff6ad5", sky: 0x2a1a4a, ground: 0x4a6a3a, plot: 0x5c3a2e, hemi: 0xffd0f0, sun: 0xffa0e0, sunIntensity: 0.9, growMul: 1, payoutMul: 1, vipMul: 1, fog: 0x3a2a5a, fogNear: 16, fogFar: 48, particle: "spark", seedBonusChance: 0.35, ambientGain: 0.5 },
+    { id: "spring", name: "Xuân", perk: "cây lớn nhanh hơn", color: "#7ecf6a", sky: 0x9fd4ff, ground: 0x76b552, plot: 0x8a5a36, hemi: 0xe8ffe8, sun: 0xfff2d0, sunIntensity: 1.15, growMul: 1.1, payoutMul: 1, vipMul: 1, fog: 0x9fd4ff, fogNear: 22, fogFar: 58, particle: "petal", ambientGain: 0.35 },
+    { id: "summer", name: "Hạ", perk: "bán cây được giá hơn", color: "#ffe566", sky: 0x5eb0ff, ground: 0x84b848, plot: 0x94613a, hemi: 0xfff8e0, sun: 0xffe8a0, sunIntensity: 1.35, growMul: 1, payoutMul: 1.1, vipMul: 1, fog: 0x5eb0ff, fogNear: 28, fogFar: 65, particle: "dust", ambientGain: 0.4 },
+    { id: "autumn", name: "Thu", perk: "cây ★ bán được giá hơn", color: "#ff9a3c", sky: 0xffc98a, ground: 0xb5a04c, plot: 0x855230, hemi: 0xffe0c0, sun: 0xffc080, sunIntensity: 1.0, growMul: 1, payoutMul: 1, vipMul: 1.15, fog: 0xffc98a, fogNear: 18, fogFar: 50, particle: "leaf", ambientGain: 0.3 },
+    { id: "winter", name: "Đông", perk: "cây lớn chậm, bán giá cao hơn một chút", color: "#c8e0ff", sky: 0xc8d8ea, ground: 0xc0d0c8, plot: 0x8a6a4e, hemi: 0xe8f0ff, sun: 0xe8f0ff, sunIntensity: 0.75, growMul: 0.75, payoutMul: 1.05, vipMul: 1, fog: 0xc8d8ea, fogNear: 14, fogFar: 45, particle: "snow", ambientGain: 0.25 },
+    { id: "rain", name: "Mùa mưa", perk: "cây lớn nhanh hơn một chút", color: "#5a8aaa", sky: 0x5a7088, ground: 0x5a9a55, plot: 0x7a5233, hemi: 0xa0b0c0, sun: 0xb0c0d0, sunIntensity: 0.55, growMul: 1.05, payoutMul: 1, vipMul: 1, fog: 0x5a7088, fogNear: 10, fogFar: 40, particle: "rain", ambientGain: 0.45 },
+    { id: "festival", name: "Lễ hội", perk: "thu hoạch hay rơi thêm hạt", color: "#ff6ad5", sky: 0x2a1a4a, ground: 0x5f9a50, plot: 0x93603f, hemi: 0xffd0f0, sun: 0xffa0e0, sunIntensity: 0.9, growMul: 1, payoutMul: 1, vipMul: 1, fog: 0x3a2a5a, fogNear: 16, fogFar: 48, particle: "spark", seedBonusChance: 0.35, ambientGain: 0.5 },
   ];
 
   const CROPS = {
-    fast: { id: "fast", name: "Pepper", label: "Ớt", growMs: 4000, coins: 8, vip: false, shop: 15, pack: 3, color: 0xe74c3c },
-    slow: { id: "slow", name: "Pumpkin", label: "Bí ngô", growMs: 8000, coins: 20, vip: false, shop: 25, pack: 2, color: 0xe67e22 },
-    carrot: { id: "carrot", name: "Carrot", label: "Cà rốt", growMs: 5000, coins: 12, vip: false, shop: 18, pack: 3, color: 0xe67e22 },
-    wheat: { id: "wheat", name: "Wheat", label: "Lúa", growMs: 6500, coins: 14, vip: false, shop: 20, pack: 4, color: 0xf4d03f },
-    berry: { id: "berry", name: "Berry", label: "Dâu", growMs: 4500, coins: 11, vip: false, shop: 16, pack: 3, color: 0xc0392b },
-    cabbage: { id: "cabbage", name: "Cabbage", label: "Bắp cải", growMs: 7000, coins: 16, vip: false, shop: 22, pack: 2, color: 0x58d68d },
-    melon: { id: "melon", name: "Melon", label: "Dưa", growMs: 9000, coins: 28, vip: false, shop: 32, pack: 2, color: 0x27ae60 },
-    corn: { id: "corn", name: "Corn VIP", label: "Ngô ★", growMs: 6000, coins: 35, vip: true, shop: 40, pack: 1, color: 0xf1c40f },
-    tomato: { id: "tomato", name: "Tomato VIP", label: "Cà ★", growMs: 5500, coins: 40, vip: true, shop: 45, pack: 1, color: 0xe74c3c },
-    sunflower: { id: "sunflower", name: "Sunflower VIP", label: "Hướng dương ★", growMs: 7000, coins: 45, vip: true, shop: 50, pack: 1, color: 0xf39c12 },
-    grape: { id: "grape", name: "Grape VIP", label: "Nho ★", growMs: 6500, coins: 50, vip: true, shop: 55, pack: 1, color: 0x8e44ad },
-    moon: { id: "moon", name: "Moonbloom VIP", label: "Hoa trăng ★", growMs: 8000, coins: 70, vip: true, shop: 75, pack: 1, color: 0x85c1e9 },
-    crystal: { id: "crystal", name: "Crystalberry", label: "Pha lê ★", growMs: 9000, coins: 80, vip: true, shop: 0, pack: 1, color: 0x9b59ff },
+    fast: { id: "fast", en: "Pepper", ipa: "/ˈpepə/", label: "Ớt", growMs: 4000, coins: 8, vip: false, shop: 15, pack: 3, color: 0xe74c3c },
+    slow: { id: "slow", en: "Pumpkin", ipa: "/ˈpʌmpkɪn/", label: "Bí ngô", growMs: 8000, coins: 20, vip: false, shop: 25, pack: 2, color: 0xe67e22 },
+    carrot: { id: "carrot", en: "Carrot", ipa: "/ˈkærət/", label: "Cà rốt", growMs: 5000, coins: 12, vip: false, shop: 18, pack: 3, color: 0xe67e22 },
+    wheat: { id: "wheat", en: "Wheat", ipa: "/wiːt/", label: "Lúa", growMs: 6500, coins: 14, vip: false, shop: 20, pack: 4, color: 0xf4d03f },
+    berry: { id: "berry", en: "Berry", ipa: "/ˈberi/", label: "Dâu", growMs: 4500, coins: 11, vip: false, shop: 16, pack: 3, color: 0xc0392b },
+    cabbage: { id: "cabbage", en: "Cabbage", ipa: "/ˈkæbɪdʒ/", label: "Bắp cải", growMs: 7000, coins: 16, vip: false, shop: 22, pack: 2, color: 0x58d68d },
+    melon: { id: "melon", en: "Melon", ipa: "/ˈmelən/", label: "Dưa", growMs: 9000, coins: 28, vip: false, shop: 32, pack: 2, color: 0x27ae60 },
+    corn: { id: "corn", en: "Corn", ipa: "/kɔːn/", label: "Ngô ★", growMs: 6000, coins: 35, vip: true, shop: 40, pack: 1, color: 0xf1c40f },
+    tomato: { id: "tomato", en: "Tomato", ipa: "/təˈmɑːtəʊ/", label: "Cà ★", growMs: 5500, coins: 40, vip: true, shop: 45, pack: 1, color: 0xe74c3c },
+    sunflower: { id: "sunflower", en: "Sunflower", ipa: "/ˈsʌnflaʊə/", label: "Hướng dương ★", growMs: 7000, coins: 45, vip: true, shop: 50, pack: 1, color: 0xf39c12 },
+    grape: { id: "grape", en: "Grape", ipa: "/ɡreɪp/", label: "Nho ★", growMs: 6500, coins: 50, vip: true, shop: 55, pack: 1, color: 0x8e44ad },
+    moon: { id: "moon", en: "Moonflower", ipa: "/ˈmuːnflaʊə/", label: "Hoa trăng ★", growMs: 8000, coins: 70, vip: true, shop: 75, pack: 1, color: 0x85c1e9 },
+    crystal: { id: "crystal", en: "Crystal", ipa: "/ˈkrɪstl/", label: "Pha lê ★", growMs: 9000, coins: 80, vip: true, shop: 0, pack: 1, color: 0x9b59ff },
   };
 
   global.HS_CONTENT = {
@@ -231,6 +231,6 @@
     VIP_CROPS: ["corn", "tomato", "sunflower", "grape", "moon", "crystal"],
     VIP_COLS: 2, VIP_ROWS: 3, VIP_SPACING: 2.2,
     VIP_ORIGIN: { x: 7.2, y: 0, z: -6.2 },
-    COLS: 3, SPACING: 2.4, MAX_ROWS: 5, SAVE_KEY: "harvestShot_save_v3",
+    COLS: 3, SPACING: 2.4, MAX_ROWS: 5,
   };
 })(typeof window !== "undefined" ? window : globalThis);

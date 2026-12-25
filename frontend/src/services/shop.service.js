@@ -7,9 +7,8 @@ const shopService = {
   listLedger: (limit = 20) => api.get('/shop/ledger', { params: { limit } }),
   getPlayAccess: (slug) => api.get(`/shop/play/${slug}`).then((r) => r.data.data),
   getSave: (slug) => api.get(`/shop/saves/${slug}`).then((r) => r.data.data),
-  putSave: (slug, saveData) =>
-    api.put(`/shop/saves/${slug}`, { save_data: saveData }).then((r) => r.data.data),
-  deleteSave: (slug) => api.delete(`/shop/saves/${slug}`).then((r) => r.data.data),
+  runGameActions: (slug, actions) =>
+    api.post(`/shop/saves/${slug}/actions`, { actions }).then((r) => r.data.data),
   getContent: (slug) => api.get(`/shop/content/${slug}`).then((r) => r.data.data),
   putContent: (slug, payload) =>
     api.put(`/shop/content/${slug}`, { payload }).then((r) => r.data.data),
