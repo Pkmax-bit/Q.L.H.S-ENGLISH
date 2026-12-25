@@ -1,4 +1,10 @@
 export const TEAMS = ['Đội Cam', 'Đội Xanh']
+/** Dòng báo sao sau trận. Chưa lưu xong thì chưa có gì để nói. */
+export const starText = ({ stars, points }) => {
+  if (stars > 0) return `+${stars} sao để dùng ở Cửa hàng`
+  return stars === 0 && points > 0 ? 'Hôm nay bạn đã nhận đủ sao từ Kéo co' : ''
+}
+
 export const LETTERS = ['A', 'B', 'C', 'D']
 export const MODE_TEXT = {
   speed: { title: 'Tăng tốc', note: '8 giây, sức kéo gấp rưỡi' },

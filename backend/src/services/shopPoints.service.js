@@ -78,6 +78,15 @@ async function awardFromSubmission(submission) {
   return { delta, balance: newBalance, earned: newEarned, ledger };
 }
 
+/** Thưởng sao sau một trận Kéo co. Giới hạn mỗi ngày do nơi gọi tính. */
+async function awardBattle(studentId, stars) {
+  const { balance } = await changeBalance(studentId, stars, stars);
+  const { error } = await supabase.from('student_point_ledger').insert({
+    student_id: studentId, delta: stars, balance_after: balance, reason: 'battle', note: `Kéo co cả lớp (+${stars})`,
+  });
+  if (error) throw error;
+}
+
 async function getWallet(studentId) {
   const { data, error } = await supabase
     .from('profiles')
@@ -105,6 +114,7 @@ async function listLedger(studentId, limit = 30) {
 module.exports = {
   changeBalance,
   awardFromSubmission,
+  awardBattle,
   getWallet,
   listLedger,
 };

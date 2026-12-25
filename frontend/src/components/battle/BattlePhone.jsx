@@ -1,5 +1,5 @@
 import { Flame, Zap } from 'lucide-react'
-import { TEAMS, LETTERS, MODE_TEXT, HOW_TO, PHASE_TEXT, verdictText } from './battleShared'
+import { TEAMS, LETTERS, MODE_TEXT, HOW_TO, PHASE_TEXT, verdictText, starText } from './battleShared'
 
 /** Màn điện thoại của học sinh. */
 export default function BattlePhone({ state, seconds, chosen, canBoost, pick, boost, error, online }) {
@@ -56,7 +56,7 @@ export default function BattlePhone({ state, seconds, chosen, canBoost, pick, bo
               ))}
             </div>
           ) : <p className="bt-ready">Đọc câu hỏi, đáp án sắp hiện</p>}
-          {reveal && <p className="bt-why">{reveal.why}</p>}
+          {reveal?.why && <p className="bt-why">{reveal.why}</p>}
           {phase === 'question' && me.waiting && <p className="bt-why">Bạn vừa vào, chơi từ câu sau nhé.</p>}
           {phase === 'question' && chosen !== null && <p className="bt-why" role="status">Đã chốt {LETTERS[chosen]}. Chờ hết giờ nhé!</p>}
           {!reveal && (canBoost || me.boosting) && (
@@ -72,6 +72,7 @@ export default function BattlePhone({ state, seconds, chosen, canBoost, pick, bo
           <h1>{state.winner === null ? 'Hòa!' : state.winner === me.team ? 'Đội bạn thắng!' : 'Đội bạn thua trận này'}</h1>
           <p className="bt-rank">Hạng <b>{me.rank}</b></p>
           <p>{me.points} điểm</p>
+          {starText(me) && <p role="status"><b>{starText(me)}</b></p>}
         </section>
       )}
 

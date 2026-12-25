@@ -1,7 +1,7 @@
 const { test, beforeEach, afterEach, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const { createBattle } = require('../src/services/battle.service');
-const { TOTAL, modeAt, scoreAnswer, pullRope, winnerOf } = require('../src/services/battleRules');
+const { TOTAL, starsFor, modeAt, scoreAnswer, pullRope, winnerOf } = require('../src/services/battleRules');
 const packs = require('../src/data/battleQuestions');
 
 const teacher = { id: 'gv', role: 'teacher', fullName: 'Cô Mai' };
@@ -181,4 +181,82 @@ test('dò mã phòng nhiều lần thì bị chặn một phút; phòng bỏ qu�
   mock.timers.tick(2 * 60 * 60 * 1000);
   assert.equal(battle.rooms.size, 0);
   assert.equal(last('hs7'), null);
+});
+
+test('sao theo số câu đúng, đội thắng được thêm, không đúng câu nào thì không có sao', () => {
+  assert.equal(starsFor({ correct: 5, team: 0 }, 0), 8);
+  assert.equal(starsFor({ correct: 5, team: 1 }, 0), 5);
+  assert.equal(starsFor({ correct: 0, team: 0 }, 0), 0);
+  assert.equal(starsFor({ correct: 5, team: 0 }, null), 5);
+});
+
+const playOut = (room) => {
+  for (let i = 0; i < room.questions.length; i += 1) {
+    for (const n of [1, 2, 3, 4]) reply(room, n, n % 2 === 1);
+    mock.timers.tick(7000);
+    mock.timers.tick(3000);
+  }
+};
+const settle = () => new Promise((r) => { setImmediate(r); });
+
+test('đấu xong thì lưu đúng một lần kèm số câu đúng, học sinh thấy sao; lưu hỏng thì giáo viên được báo', async () => {
+  const saved = [];
+  let broken = false;
+  battle = createBattle((id, state) => { (sent[id] = sent[id] || []).push(state); }, {
+    saveMatch: async (m) => { if (broken) throw new Error('hỏng'); saved.push(m); return new Map([['hs1', 15]]); },
+  });
+  const room = open();
+  toQuestion();
+  playOut(room);
+  await settle();
+  assert.equal(room.phase, 'finished');
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].title, 'Ngữ pháp');
+  assert.equal(saved[0].players.find((p) => p.id === 'hs1').correct, TOTAL);
+  assert.equal(last('hs1').me.stars, 15);
+  assert.equal(last('gv').saved, true);
+
+  broken = true;
+  battle.control(teacher, { action: 'rematch' });
+  assert.equal(last('gv').saved, null);
+  assert.equal(last('hs1').me.stars, null);
+  toQuestion();
+  playOut(room);
+  await settle();
+  assert.equal(last('gv').saved, false);
+  assert.equal(last('hs1').me.stars, null);
+});
+
+test('kết quả lưu chậm của trận cũ không chen vào trận mới', async () => {
+  let done;
+  battle = createBattle((id, state) => { (sent[id] = sent[id] || []).push(state); }, {
+    saveMatch: () => new Promise((r) => { done = r; }),
+  });
+  const room = open();
+  toQuestion();
+  playOut(room);
+  battle.control(teacher, { action: 'rematch' });
+  done(new Map([['hs1', 15]]));
+  await settle();
+  assert.equal(room.players.get('hs1').stars, null);
+  assert.equal(room.saved, null);
+});
+
+test('đấu bằng bài tập của giáo viên; đổi đề khi trận đã bắt đầu thì bị từ chối', async () => {
+  const questions = Array.from({ length: 6 }, (_, i) => ({ q: `Câu ${i}`, a: 'đúng', wrong: ['sai'], why: null }));
+  battle = createBattle((id, state) => { (sent[id] = sent[id] || []).push(state); }, {
+    loadSet: async (host, id) => (host === 'gv' && id === 'bai' ? { title: 'Unit 3', questions } : null),
+  });
+  const room = open();
+  assert.equal((await battle.useSet(pupil(1), { id: 'bai' })).ok, false);
+  assert.equal((await battle.useSet(teacher, { id: 'khac' })).ok, false);
+  assert.equal((await battle.useSet(teacher, { id: { x: 1 } })).ok, false);
+  assert.equal((await battle.useSet(teacher, { id: 'bai' })).ok, true);
+  assert.equal(last('gv').custom, 'Unit 3');
+  assert.ok(!JSON.stringify(sent).includes('đúng'));
+  const late = battle.useSet(teacher, { id: 'bai' });
+  battle.control(teacher, { action: 'start' });
+  assert.equal((await late).ok, false);
+  assert.equal(room.questions.length, 6);
+  assert.equal(modeAt(5, 6), 'final');
 });

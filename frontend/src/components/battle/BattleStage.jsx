@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Maximize, Volume2, VolumeX, X } from 'lucide-react'
 import { useBattle, useSecondsLeft } from '../../hooks/useBattle'
 import ConfirmDialog from '../common/ConfirmDialog'
+import { SetPicker, MatchHistory } from './BattleModals'
 import Arena, { Fields } from './Arena'
 import { TeamHead, Clock, Swing, Podium } from './BattleParts'
 import { TEAMS, LETTERS, MODE_TEXT, beep } from './battleShared'
@@ -15,6 +16,8 @@ export default function BattleStage() {
   const [error, setError] = useState('')
   const [muted, setMuted] = useState(false)
   const [asking, setAsking] = useState(false)
+  const [modal, setModal] = useState(null)
+  const closeModal = useCallback(() => setModal(null), [])
   const seconds = useSecondsLeft(state?.deadline)
 
   const act = useCallback(async (event, payload) => {
@@ -48,9 +51,13 @@ export default function BattleStage() {
             {online ? 'Mở phòng đấu' : 'Đang kết nối…'}
           </button>
           {error && <p role="alert" className="bt-error">{error}</p>}
-          <Link to="/dashboard">Về trang chính</Link>
+          <p>
+            <button type="button" className="bt-link" disabled={!online} onClick={() => setModal('history')}>Các trận gần đây</button>
+            <Link to="/dashboard">Về trang chính</Link>
+          </p>
         </div>
         <Arena pos={0} />
+        {modal === 'history' && <MatchHistory call={call} onClose={closeModal} />}
       </main>
     )
   }
@@ -99,7 +106,7 @@ export default function BattleStage() {
           <div className="bt-slab bt-question">
             {MODE_TEXT[mode] && <p className="bt-mode"><b>{MODE_TEXT[mode].title}</b> {MODE_TEXT[mode].note}</p>}
             <h2 lang="en">{question.q}</h2>
-            {reveal && <p className="bt-why">{reveal.why}</p>}
+            {reveal?.why && <p className="bt-why">{reveal.why}</p>}
           </div>
           {phase === 'question' && <Clock key={`${index}-${Math.round(state.deadline / 1000)}`} state={state} seconds={seconds} />}
           {reveal && <Swing reveal={reveal} pos={pos} />}
@@ -125,6 +132,7 @@ export default function BattleStage() {
               {state.packs.map((p) => (
                 <button type="button" key={p.id} aria-pressed={p.id === state.pack} onClick={() => control('pack', { pack: p.id })}>{p.title}</button>
               ))}
+              <button type="button" aria-pressed={!!state.custom} title={state.custom || undefined} onClick={() => setModal('sets')}>{state.custom || 'Bài tập của tôi'}</button>
             </div>
             <button type="button" className="bt-btn soft" onClick={() => control('shuffle')}>Xáo đội</button>
             <button type="button" className="bt-btn" onClick={() => control('start')} disabled={!teams[0].size || !teams[1].size}>
@@ -141,16 +149,18 @@ export default function BattleStage() {
           </ul>
         )}
         {finished && <button type="button" className="bt-btn" onClick={() => control('rematch')}>Đấu trận nữa</button>}
+        {finished && state.saved !== null && <p role="status" className="bt-tally">{state.saved ? 'Đã lưu kết quả' : 'Chưa lưu được kết quả trận này'}</p>}
         {error && <p role="alert" className="bt-error">{error}</p>}
         {!online && <p role="status" className="bt-error">Mất kết nối, đang nối lại…</p>}
       </footer>
 
+      {modal === 'sets' && <SetPicker call={call} onClose={closeModal} />}
       <ConfirmDialog
         isOpen={asking}
         onClose={() => setAsking(false)}
         onConfirm={() => { setAsking(false); control('close') }}
         title="Đóng phòng đấu?"
-        message="Cả lớp sẽ rời phòng và điểm trận này không được lưu."
+        message="Cả lớp sẽ rời phòng. Trận chưa đấu xong thì không được lưu."
         confirmText="Đóng phòng"
       />
     </main>

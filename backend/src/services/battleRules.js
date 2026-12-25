@@ -1,6 +1,9 @@
 /** Luật kéo co hai đội. Chỉ có tính toán: không đọc đồng hồ, không giữ trạng thái. */
 
 const TOTAL = 12;
+const MIN_QUESTIONS = 6;
+const STARS_PER_DAY = 30;
+const WIN_STARS = 3;
 const STREAK_FROM = 3;
 const EDGE = 100;
 // Hai đội trong một lớp thường chỉ hơn kém nhau 100–300 sức kéo, bước nhỏ quá thì dây như đứng yên
@@ -39,6 +42,9 @@ const pullRope = ({ pos, sums, sizes, mode }) => {
   return { pos: next, powers, comeback, flipped: pos * next < 0 };
 };
 
+/** Mỗi câu đúng một sao, đội thắng thêm ba. Không đúng câu nào thì không có sao, kể cả khi đội thắng. */
+const starsFor = ({ correct, team }, winner) => (correct ? correct + (team === winner ? WIN_STARS : 0) : 0);
+
 const winnerOf = (pos) => (pos === 0 ? null : pos < 0 ? 0 : 1);
 
 const rank = (players) => [...players].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'vi'));
@@ -52,4 +58,7 @@ const shuffle = (list, random = Math.random) => {
   return out;
 };
 
-module.exports = { TOTAL, STREAK_FROM, MODES, modeAt, scoreAnswer, pullRope, winnerOf, rank, shuffle };
+module.exports = {
+  TOTAL, MIN_QUESTIONS, STARS_PER_DAY, starsFor,
+  STREAK_FROM, MODES, modeAt, scoreAnswer, pullRope, winnerOf, rank, shuffle,
+};

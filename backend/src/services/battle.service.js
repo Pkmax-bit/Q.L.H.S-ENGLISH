@@ -1,6 +1,6 @@
 const { randomInt } = require('crypto');
 const packs = require('../data/battleQuestions');
-const { TOTAL, MODES, modeAt, scoreAnswer, pullRope, winnerOf, rank, shuffle } = require('./battleRules');
+const { TOTAL, MIN_QUESTIONS, MODES, modeAt, scoreAnswer, pullRope, winnerOf, rank, shuffle } = require('./battleRules');
 
 const COUNTDOWN_MS = 4000;
 const INTRO_MS = 3000;
@@ -16,16 +16,18 @@ const no = (message) => ({ ok: false, message });
  * Phòng kéo co cả lớp. Máy chủ giữ đồng hồ, đề và điểm; máy học sinh chỉ gửi lựa chọn.
  *
  * shortcut: phòng nằm trong bộ nhớ, máy chủ khởi động lại là mất trận đang đấu và chỉ chạy được một instance;
- * khi cần lưu kết quả hay chạy nhiều instance thì chuyển sang bảng DB.
+ * khi chạy nhiều instance thì chuyển phòng sang kho dùng chung. Trận đấu xong đã được lưu qua store.
  *
  * @param {(userId: string, state: object | null) => void} send gửi trạng thái cho mọi máy của một người
+ * @param {object} [store] đọc bài tập của giáo viên và lưu kết quả (battleStore.service)
  */
-const createBattle = (send) => {
+const createBattle = (send, store) => {
   const rooms = new Map();
   const badCodes = new Map();
 
   const present = (p) => p.sockets.size > 0;
   const teamOf = (room, t) => [...room.players.values()].filter((p) => p.team === t);
+  const packOf = (room) => room.custom || packs[room.pack];
   const current = (room) => room.questions[room.index];
 
   // ---------- Trạng thái gửi ra ngoài. Đáp án đúng CHỈ xuất hiện từ lúc hết giờ câu đó ----------
@@ -58,6 +60,8 @@ const createBattle = (send) => {
       ...publicState(room),
       host: true,
       packs: Object.entries(packs).map(([id, p]) => ({ id, title: p.title })),
+      custom: room.custom?.title || null,
+      saved: room.saved ?? null,
       players: players.map((p) => ({ id: p.id, name: p.name, team: p.team, online: present(p), answered: p.choice !== null })),
     };
   };
@@ -74,6 +78,7 @@ const createBattle = (send) => {
       choice: p.choice,
       waiting: p.joinedAt === room.index && ['question', 'reveal'].includes(room.phase),
       last: room.phase === 'reveal' ? p.last : null,
+      stars: room.phase === 'finished' ? p.stars : null,
       rank: room.phase === 'finished' ? rank([...room.players.values()]).indexOf(p) + 1 : null,
     },
   });
@@ -107,6 +112,7 @@ const createBattle = (send) => {
     room.index += 1;
     if (room.index >= room.questions.length) {
       enter(room, 'finished');
+      record(room);
       return;
     }
     for (const p of room.players.values()) {
@@ -116,6 +122,25 @@ const createBattle = (send) => {
       p.joinedAt = null;
     }
     enter(room, 'intro', INTRO_MS, openQuestion);
+  };
+
+  /** Lưu sau khi đã công bố kết quả, để cơ sở dữ liệu chậm hay hỏng cũng không giữ cả lớp lại. */
+  const record = async (room) => {
+    if (!store) return;
+    const { matchId } = room;
+    const players = rank([...room.players.values()]);
+    let stars = new Map();
+    let saved = true;
+    try {
+      stars = await store.saveMatch({ hostId: room.hostId, title: packOf(room).title, winner: winnerOf(room.pos), players });
+    } catch (err) {
+      console.error('Không lưu được trận Kéo co:', err.message);
+      saved = false;
+    }
+    if (rooms.get(room.code) !== room || room.matchId !== matchId) return;
+    room.saved = saved;
+    for (const p of players) p.stars = stars.get(p.id) ?? null;
+    sendAll(room);
   };
 
   const openQuestion = (room) => {
@@ -136,6 +161,7 @@ const createBattle = (send) => {
       const correct = answered && q.options[p.choice] === q.a;
       if (answered) counts[p.choice] += 1;
       p.streak = correct ? p.streak + 1 : 0;
+      if (correct) p.correct += 1;
       const gained = scoreAnswer({ correct, msLeft: p.msLeft, limitMs, streak: p.streak, boosted: p.boosting });
       p.points += gained;
       p.last = { correct, answered, points: gained, boosted: p.boosting };
@@ -179,7 +205,7 @@ const createBattle = (send) => {
     let room = hostRoom(user.id);
     if (!room) {
       if (!create) return { ok: true, state: null };
-      room = { code: newCode(), hostId: user.id, players: new Map(), questions: [], index: -1, pos: 0, phase: 'lobby', pack: 'grammar' };
+      room = { code: newCode(), hostId: user.id, players: new Map(), questions: [], index: -1, pos: 0, phase: 'lobby', pack: 'grammar', matchId: 0 };
       rooms.set(room.code, room);
       room.expiry = setTimeout(() => close(room), ROOM_TTL_MS);
     }
@@ -195,17 +221,18 @@ const createBattle = (send) => {
       close(room);
     } else if (action === 'pack' && lobby && Object.hasOwn(packs, pack)) {
       room.pack = pack;
+      room.custom = null;
       sendAll(room);
     } else if (action === 'shuffle' && lobby) {
       shuffle([...room.players.values()]).forEach((p, i) => { p.team = i % 2; });
       sendAll(room);
     } else if (action === 'start' && lobby) {
       if (!teamOf(room, 0).length || !teamOf(room, 1).length) return no('Cần ít nhất mỗi đội một người');
-      room.questions = shuffle(packs[room.pack].questions).slice(0, TOTAL)
+      room.questions = shuffle(packOf(room).questions).slice(0, TOTAL)
         .map((q) => ({ q: q.q, a: q.a, why: q.why, options: shuffle([q.a, ...q.wrong]) }));
       enter(room, 'countdown', COUNTDOWN_MS, askNext);
     } else if (action === 'rematch' && room.phase === 'finished') {
-      Object.assign(room, { questions: [], index: -1, pos: 0, result: null });
+      Object.assign(room, { questions: [], index: -1, pos: 0, result: null, saved: null, matchId: room.matchId + 1 });
       for (const p of room.players.values()) Object.assign(p, freshScore());
       enter(room, 'lobby');
     } else {
@@ -214,9 +241,33 @@ const createBattle = (send) => {
     return { ok: true };
   };
 
+  /** Bài tập trắc nghiệm của giáo viên, kèm số câu dùng được. */
+  const sets = async (user) => {
+    if (!hostRoom(user.id)) return no('Phòng đấu không còn nữa');
+    return { ok: true, sets: await store.listSets(user.id), min: MIN_QUESTIONS };
+  };
+
+  const useSet = async (user, { id } = {}) => {
+    if (!hostRoom(user.id)) return no('Phòng đấu không còn nữa');
+    if (typeof id !== 'string') return no('Bài tập không hợp lệ');
+    const set = await store.loadSet(user.id, id);
+    if (!set) return no(`Bài tập này chưa đủ ${MIN_QUESTIONS} câu trắc nghiệm dùng được`);
+    // Trong lúc đọc đề, giáo viên có thể đã bấm bắt đầu hoặc đóng phòng
+    const room = hostRoom(user.id);
+    if (room?.phase !== 'lobby') return no('Chưa làm được việc này lúc này');
+    Object.assign(room, { pack: null, custom: set });
+    sendAll(room);
+    return { ok: true };
+  };
+
+  const history = async (user) => {
+    if (!['admin', 'teacher'].includes(user.role)) return no('Chỉ giáo viên xem được');
+    return { ok: true, matches: await store.history(user.id) };
+  };
+
   // ---------- Học sinh ----------
   const freshScore = () => ({
-    points: 0, streak: 0, choice: null, msLeft: 0, boostUsed: false, boosting: false, last: null, joinedAt: null,
+    points: 0, correct: 0, stars: null, streak: 0, choice: null, msLeft: 0, boostUsed: false, boosting: false, last: null, joinedAt: null,
   });
 
   const tooManyBadCodes = (userId) => {
@@ -299,7 +350,7 @@ const createBattle = (send) => {
     }
   };
 
-  return { host, control, join, answer, boost, disconnect, rooms };
+  return { host, control, sets, useSet, history, join, answer, boost, disconnect, rooms };
 };
 
 module.exports = { createBattle };

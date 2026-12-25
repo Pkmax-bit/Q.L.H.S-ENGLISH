@@ -1,7 +1,7 @@
 import { Flame, Zap } from 'lucide-react'
 import Arena, { Fields } from './Arena'
 import { TeamHead, Clock, Swing, Podium } from './BattleParts'
-import { TEAMS, LETTERS, MODE_TEXT, HOW_TO, PHASE_TEXT, verdictText } from './battleShared'
+import { TEAMS, LETTERS, MODE_TEXT, HOW_TO, PHASE_TEXT, verdictText, starText } from './battleShared'
 
 /** Màn máy tính của học sinh: xem được cả trận đấu, không cần màn chiếu. */
 export default function BattleDesk({ state, seconds, chosen, canBoost, pick, boost, error, online }) {
@@ -35,7 +35,7 @@ export default function BattleDesk({ state, seconds, chosen, canBoost, pick, boo
           <div className="bt-slab bt-question">
             {MODE_TEXT[mode] && <p className="bt-mode"><b>{MODE_TEXT[mode].title}</b> {MODE_TEXT[mode].note}</p>}
             <h2 lang="en">{question.q}</h2>
-            {reveal && <p className="bt-why">{reveal.why}</p>}
+            {reveal?.why && <p className="bt-why">{reveal.why}</p>}
           </div>
           {phase === 'question' && <Clock key={`${index}-${Math.round(state.deadline / 1000)}`} state={state} seconds={seconds} />}
           {reveal && <Swing reveal={reveal} pos={pos} />}
@@ -43,7 +43,7 @@ export default function BattleDesk({ state, seconds, chosen, canBoost, pick, boo
       )}
 
       {finished
-        ? <Podium state={state}><p className="bt-mine">Bạn đứng hạng <b>{me.rank}</b> với {me.points} điểm</p></Podium>
+        ? <Podium state={state}><p className="bt-mine">Bạn đứng hạng <b>{me.rank}</b> với {me.points} điểm{starText(me) && <span role="status">. {starText(me)}</span>}</p></Podium>
         : <Arena pos={pos} heaving={phase === 'reveal'} tense={phase === 'question'} />}
 
       {question?.options && (

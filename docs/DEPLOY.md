@@ -48,7 +48,7 @@ ADMIN_EMAIL=admin@yourschool.com ADMIN_PASSWORD='at-least-12-chars' npm run seed
 | `COURSE_BANK_ACCOUNT_NO` | số tài khoản nhận tiền |
 | `COURSE_BANK_ACCOUNT_NAME` | tên chủ tài khoản |
 
-Ba biến `COURSE_BANK_*` thiếu một thì đơn mua khóa học vẫn tạo được nhưng không có mã QR. Bán khóa học cần migration `058_courses.sql`: `npm run migrate:apply -- 058_courses.sql`.
+Ba biến `COURSE_BANK_*` thiếu một thì đơn mua khóa học vẫn tạo được nhưng không có mã QR. Bán khóa học cần migration `058_courses.sql`: `npm run migrate:apply -- 058_courses.sql`. Kéo co cả lớp cần `059_battle_matches.sql` để lưu kết quả và thưởng sao; chưa chạy thì vẫn đấu được.
 
 3. **Lưu ý:** `VITE_*` phải có **trước** build. Nếu đổi URL sau deploy đầu, Clear build cache + Redeploy.
 4. Deploy `main` (CI xanh trước khi merge).
