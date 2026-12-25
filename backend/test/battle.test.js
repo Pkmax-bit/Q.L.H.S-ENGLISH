@@ -172,6 +172,19 @@ test('chạy hết trận trong 3 đến 5 phút, có bảng xếp hạng, đấ
   assert.equal(room.phase, 'lobby');
 });
 
+test('đấu lại thì bạn đã rời không còn giữ chỗ; đội trống thì chưa bắt đầu được', () => {
+  const room = open(2);
+  toQuestion();
+  battle.disconnect('hs2', 's2');
+  while (room.phase !== 'finished') mock.timers.tick(500);
+  assert.equal(last('gv').players.length, 2);
+  battle.control(teacher, { action: 'rematch' });
+  assert.deepEqual([...room.players.keys()], ['hs1']);
+  assert.equal(battle.control(teacher, { action: 'start' }).ok, false);
+  assert.equal(battle.join(pupil(2), { code: room.code }, 's2').ok, true);
+  assert.equal(battle.control(teacher, { action: 'start' }).ok, true);
+});
+
 test('dò mã phòng nhiều lần thì bị chặn một phút; phòng bỏ quên tự đóng', () => {
   const room = open(2);
   for (let i = 0; i < 10; i += 1) battle.join(pupil(7), { code: '1' }, 's7');

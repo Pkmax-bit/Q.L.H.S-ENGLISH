@@ -233,7 +233,10 @@ const createBattle = (send, store) => {
       enter(room, 'countdown', COUNTDOWN_MS, askNext);
     } else if (action === 'rematch' && room.phase === 'finished') {
       Object.assign(room, { questions: [], index: -1, pos: 0, result: null, saved: null, matchId: room.matchId + 1 });
-      for (const p of room.players.values()) Object.assign(p, freshScore());
+      for (const p of room.players.values()) {
+        if (present(p)) Object.assign(p, freshScore());
+        else room.players.delete(p.id); // đã rời thì nhường chỗ, vào lại vẫn được bằng mã cũ
+      }
       enter(room, 'lobby');
     } else {
       return no('Chưa làm được việc này lúc này');
