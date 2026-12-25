@@ -93,7 +93,7 @@ export default function BattleStage() {
           </div>
           {[0, 1].map((t) => (
             <ul key={t} className={`bt-names t${t} ${teams[t].size > 10 ? 'many' : ''}`} aria-label={`Thành viên ${TEAMS[t]}`}>
-              {players.filter((p) => p.team === t).map((p) => <li key={p.id}>{p.name}</li>)}
+              {players.filter((p) => p.team === t).map((p) => <li key={p.id} title={p.name}>{teams[t].size > 10 ? p.name.trim().split(/\s+/).slice(-2).join(' ') : p.name}</li>)}
             </ul>
           ))}
         </section>
